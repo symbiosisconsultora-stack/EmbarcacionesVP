@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embarcaciones · Viejo Puerto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--ink:#0f1b2d;--mute:#64748b;--line:#e3e9f0;--navy:#0b3a5b;--teal:#0e8a8a;--teal2:#11a5a5;--ok:#15803d;--okbg:#e8f6ee;--warn:#c2410c;--warnbg:#fff1e6;--bad:#b91c1c;--badbg:#fdecec;--blue:#1d4ed8;--bluebg:#e8efff;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button,input,select,textarea{font-family:inherit;font-size:14px}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+/* header */
+.app-header{background:linear-gradient(120deg,#0b3a5b,#0e5f7a 60%,#0e8a8a);color:#fff;padding:16px 24px 0}
+.hd-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;flex:1;min-width:240px}
+.brand .ico{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:22px}
+.brand h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.3px}
+.brand .sub{font-size:12.5px;opacity:.85;margin-top:2px}
+.hchip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:7px 13px;font-weight:600;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.hchip:hover{background:rgba(255,255,255,.24)}
+.hchip .n{background:#f97316;border-radius:999px;padding:0 7px;font-size:12px}
+.hchip.warn{background:#f97316;border-color:#f97316}
+.nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+.nav button{background:none;border:none;color:rgba(255,255,255,.8);padding:10px 16px;font-weight:600;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap}
+.nav button.on{background:var(--bg);color:var(--navy)}
+.wrap{max-width:1320px;margin:0 auto;padding:18px 20px 60px}
+/* month bar */
+.mbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.mtab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-weight:600;cursor:pointer;color:var(--ink)}
+.mtab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.mtab.today{box-shadow:inset 0 -3px 0 var(--teal2)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer;color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+.btn:hover{border-color:#b9c6d4}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}.btn.pri:hover{background:#0b7676}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.ghost{background:none;border-color:transparent}
+.spacer{flex:1}
+.note{font-size:12.5px;color:var(--mute)}
+/* kpis */
+.kpis{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.3fr;gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.kpi .lb{font-size:11.5px;font-weight:700;letter-spacing:.5px;color:var(--mute);text-transform:uppercase}
+.kpi .v{font-size:26px;font-weight:800;margin-top:4px;letter-spacing:-.5px}
+.kpi.big{background:linear-gradient(135deg,#0b3a5b,#0e6f86);color:#fff;border:none}
+.kpi.big .lb{color:rgba(255,255,255,.8)}.kpi.big .v{font-size:40px}
+.kpi .s{font-size:12.5px;color:var(--mute);margin-top:2px}.kpi.big .s{color:rgba(255,255,255,.85)}
+.kpi.click{cursor:pointer}.kpi.click:hover{border-color:#b9c6d4}
+.up{color:var(--ok);font-weight:700}.down{color:var(--bad);font-weight:700}
+.kpi.big .up{color:#86efac}.kpi.big .down{color:#fca5a5}
+/* section chips */
+.schips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.schip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:13px;display:inline-flex;gap:8px;align-items:center}
+.schip b{background:var(--c);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}
+.schip:hover{border-color:var(--c)}
+/* toolbar */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.toolbar input[type=search]{flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.toolbar select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+/* section card */
+.sec{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px;overflow:hidden;border-top:4px solid var(--c)}
+.sec-h{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;user-select:none}
+.sec-h h3{margin:0;font-size:16px;font-weight:800}
+.sec-h .cnt{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700;font-size:13px}
+.sec-h .arr{transition:.15s;color:var(--mute)}
+.sec.closed .arr{transform:rotate(-90deg)}
+.sec.closed .sec-b{display:none}
+.sec-h .plata{font-size:12.5px;color:var(--mute)}
+.sec-b{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);text-align:left;padding:8px 10px;background:#f8fafc;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid #eef2f6;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#fafcfe}
+td.n{color:var(--mute);width:34px;font-size:12px}
+td.cli{font-weight:600;min-width:170px}
+td.emb{font-weight:700;color:var(--navy);min-width:130px}
+td.num{text-align:right;white-space:nowrap}
+th.num{text-align:right}
+td.act{white-space:nowrap;text-align:right;width:80px}
+.ib{border:none;background:none;cursor:pointer;font-size:15px;padding:4px 6px;border-radius:8px}
+.ib:hover{background:#eef2f6}
+select.ubi{border:1px solid var(--line);border-radius:8px;padding:5px 6px;background:#fff;font-weight:600;max-width:170px}
+select.ubi:hover{border-color:var(--teal)}
+.rb{display:inline-block;background:#eef2f6;border-radius:6px;padding:2px 7px;font-weight:700;font-size:12px;white-space:nowrap}
+.rb.none{background:#f1f5f9;color:var(--mute);font-weight:600}
+.bdg{display:inline-block;border-radius:6px;padding:2px 7px;font-size:11.5px;font-weight:700;margin:1px 4px 1px 0;white-space:nowrap}
+.b-anual{background:var(--okbg);color:var(--ok)}
+.b-vuelve{background:var(--warnbg);color:var(--warn)}
+.b-ult{background:#fff7d6;color:#92400e}
+.b-trato{background:#f3e8ff;color:#7e22ce}
+.b-esp{background:var(--bluebg);color:var(--blue)}
+.b-new{background:var(--teal);color:#fff}
+.b-free{background:#f1f5f9;color:var(--mute)}
+.stot{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;background:#f8fafc;border-top:2px solid var(--line)}
+.stot-l{display:flex;flex-direction:column;gap:2px}.stot-l span{color:var(--mute);font-size:13px}
+.stot-t{width:auto;min-width:380px}.stot-t th{background:none;border:none;padding:2px 10px}.stot-t td{border:none;padding:3px 10px;font-size:13.5px}
+.stot-t tr.b td{font-weight:700}.stot-t tr.t td{font-weight:800;border-top:1px solid #cbd5e1;color:var(--navy)}
+@media(max-width:700px){.stot-t{min-width:0;width:100%}}
+.obs{font-size:12.5px;color:#475569;max-width:280px}
+.mob{display:none}
+.empty{padding:16px;color:var(--mute);font-size:13px}
+.hl{background:#fff7c2}
+tr.flash{animation:fl 1.6s}
+@keyframes fl{0%{background:#c9f2ec}100%{background:transparent}}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(15,27,45,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.ov.on{display:flex}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:620px;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.mh{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+.mh h2{margin:0;font-size:17px;flex:1}
+.mb{padding:16px 20px}
+.mf{display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.fld label{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+.fld input,.fld select,.fld textarea{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;width:100%}
+.fld textarea{min-height:64px;resize:vertical}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer;margin-bottom:8px}
+.box{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.prev{background:var(--bluebg);color:var(--blue);border-radius:10px;padding:9px 12px;font-weight:600;font-size:13px}
+.req{color:var(--bad)}
+/* avisos */
+.av-g{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.av-g h4{margin:0;padding:10px 14px;font-size:13px;text-transform:uppercase;letter-spacing:.4px}
+.av-g.o h4{background:var(--warnbg);color:var(--warn)}
+.av-g.y h4{background:#fff7d6;color:#92400e}
+.av-g.g h4{background:var(--okbg);color:var(--ok)}
+.av-it{display:flex;gap:10px;padding:9px 14px;border-top:1px solid #f0f3f7;align-items:center}
+.av-it .t{flex:1}.av-it .t b{color:var(--navy)}
+.av-it .m{font-size:12px;color:var(--mute)}
+/* tables generic */
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:16px}
+.plata-t td{padding:7px 10px}
+.plata-t tr.tot td{font-weight:800;border-top:2px solid var(--line);font-size:15px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:170px;padding:10px 4px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.bar{flex:1;min-width:46px;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;cursor:pointer}
+.bar .c{width:100%;max-width:56px;background:linear-gradient(180deg,#11a5a5,#0b3a5b);border-radius:8px 8px 0 0}
+.bar.ref .c{background:#cbd5e1}.bar.ref{cursor:default}
+.bar.on .c{background:linear-gradient(180deg,#f59e0b,#c2410c)}
+.bar .v{font-weight:800;font-size:13px}
+.bar .l{font-size:11.5px;color:var(--mute);padding-bottom:4px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:#0f1b2d;color:#fff;padding:11px 18px;border-radius:12px;font-weight:600;opacity:0;transition:.25s;z-index:60;display:flex;gap:12px;align-items:center;max-width:92vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast button{background:#334155;border:none;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700}
+.page{display:none}.page.on{display:block}
+.pr-in{width:120px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right}
+@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}.kpi.big{grid-column:1/-1}}
+@media(max-width:700px){
+ .app-header{padding:12px 14px 0}.wrap{padding:12px 10px 60px}
+ .hide-sm{display:none}.mob{display:block;margin-top:3px}
+ td.cli{min-width:0}td.emb{min-width:0}
+ .grid2{grid-template-columns:1fr}
+ select.ubi{max-width:100px;font-size:12.5px}
+ td.n,th:first-child{display:none}
+ td,th{padding:8px 6px}
+ .kpi .v{font-size:22px}.kpi.big .v{font-size:34px}
+}
+@media print{.app-header .nav,.mbar,.toolbar,.schips,td.act,.hchip{display:none!important}.sec{break-inside:auto}.sec.closed .sec-b{display:block}}
+/* ingreso */
+body.cerrado .app-header,body.cerrado .wrap{display:none}
+.puerta{display:none;min-height:100vh;place-items:center;padding:16px;background:linear-gradient(120deg,#0b3a5b,#0e5f7a 60%,#0e8a8a)}
+body.cerrado .puerta{display:grid}
+.pt-card{background:#fff;border-radius:18px;padding:26px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.pt-card h1{margin:0 0 2px;font-size:20px;letter-spacing:-.3px}.pt-card .fld{margin-top:14px}.pt-card .btn{justify-content:center;width:100%;padding:11px}
+.pt-msg{background:var(--badbg);color:var(--bad);border-radius:10px;padding:9px 12px;font-weight:600;font-size:13px;margin-top:14px}
+</style>
+</head>
+<body class="cerrado">
+<main class="puerta"><div class="pt-card">
+  <h1>⚓ Embarcaciones · Viejo Puerto</h1>
+  <div class="pt-msg" id="pt-msg" style="display:none" role="alert"></div>
+  <form id="pt-login" style="display:none" onsubmit="login(event)">
+    <div class="fld"><label for="lg-mail">Email</label><input id="lg-mail" type="email" autocomplete="username" required></div>
+    <div class="fld"><label for="lg-pass">Contraseña</label><input id="lg-pass" type="password" autocomplete="current-password" required></div>
+    <button class="btn pri" id="lg-btn">Entrar</button>
+  </form>
+  <div id="pt-cargando"><p class="note" id="pt-esp">Cargando datos…</p>
+    <div id="pt-otra" style="display:none;margin-top:14px"><button class="btn pri" onclick="entrar()">Reintentar</button><button class="btn ghost" onclick="salir()">Salir</button></div></div>
+  <div id="pt-primera" style="display:none">
+    <p>La base está vacía. Subí tu backup para arrancar con todo lo que ya tenías cargado.</p>
+    <p class="note">Se descarga desde la versión anterior: ⚙️ Config → <b>Descargar backup</b> (archivo .json).</p>
+    <button class="btn pri" onclick="$('prim-in').click()">📂 Subir mi backup (.json)</button>
+    <button class="btn ghost" onclick="salir()">Salir</button>
+    <input type="file" id="prim-in" accept=".json" style="display:none">
+  </div>
+</div></main>
+<header class="app-header">
+  <div class="hd-top">
+    <div class="brand"><div class="ico">⚓</div><div><h1>Embarcaciones · Viejo Puerto</h1><div class="sub" id="hoy"></div></div></div>
+    <span class="hchip warn" id="bk-warn" style="display:none" onclick="descargarBackup()">💾 Hacer backup</span>
+    <span class="hchip" onclick="abrirAvisos(true)">🔔 Avisos <span class="n" id="av-n">0</span></span>
+    <span class="hchip" id="nube" onclick="sincronizar()">☁ Guardado</span>
+    <span class="hchip" onclick="salir()">Salir</span>
+  </div>
+  <nav class="nav" id="nav">
+    <button data-p="emb" class="on">🚤 Embarcaciones</button>
+    <button data-p="bajas">📤 Dadas de baja</button>
+    <button data-p="res">📊 Resumen</button>
+    <button data-p="pre">🏷 Precios</button>
+    <button data-p="cfg">⚙️ Config</button>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="mbar" id="mbar"></div>
+
+  <section class="page on" id="p-emb">
+    <div class="kpis" id="kpis"></div>
+    <div class="schips" id="schips"></div>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="🔎 Buscar cliente o embarcación…">
+      <select id="f-rubro"></select>
+      <button class="btn ghost" onclick="toggleTodas()" id="btn-tog">Cerrar todas</button>
+      <button class="btn pri" onclick="abrirForm()">＋ Nueva embarcación</button>
+    </div>
+    <div id="secs"></div>
+    <div id="bajas-mes"></div>
+    <p class="note">Los cambios que hacés en un mes se aplican a ese mes y a los siguientes que ya estén armados. Los meses anteriores quedan como estaban (son el historial).</p>
+  </section>
+
+  <section class="page" id="p-bajas"><div id="bajas"></div></section>
+  <section class="page" id="p-res"><div id="res"></div></section>
+  <section class="page" id="p-pre"><div id="pre"></div></section>
+  <section class="page" id="p-cfg"><div id="cfg"></div></section>
+</div>
+
+<!-- form embarcación -->
+<div class="ov" id="ov-form"><div class="modal">
+  <div class="mh"><h2 id="f-tit">Nueva embarcación</h2><button class="ib" onclick="cerrar('ov-form')">✕</button></div>
+  <div class="mb">
+    <div class="grid2">
+      <div class="fld"><label>Cliente <span class="req">*</span></label><input id="f-cli" placeholder="APELLIDO, Nombre"></div>
+      <div class="fld"><label>Embarcación <span class="req">*</span></label><input id="f-emb" placeholder="Nombre de la embarcación"></div>
+    </div>
+    <div class="grid2">
+      <div class="fld"><label>Sección / Galpón</label><select id="f-sec"></select></div>
+      <div class="fld"><label>Rubro</label><select id="f-rub"></select></div>
+    </div>
+    <div class="box" id="f-cuna">
+      <div class="grid2">
+        <div class="fld"><label>Tipo de cuna</label><select id="f-tipo"><option value="">—</option><option>A</option><option>B</option><option>C</option><option>E</option></select></div>
+        <div class="fld"><label>Propietario de la cuna</label><input id="f-prop" list="dl-prop" placeholder="VIEJO PUERTO"><datalist id="dl-prop"></datalist></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="f-nicho"> Se le paga el nicho al propietario (90% del efectivo)</label>
+    </div>
+    <div class="box">
+      <label class="chk"><input type="checkbox" id="f-pe-on"> Precio especial (distinto al del rubro)</label>
+      <div class="fld" id="f-pe-w" style="margin:0"><label>Precio en efectivo</label><input id="f-pe" type="number" min="0" step="1000"></div>
+    </div>
+    <div class="box">
+      <label class="chk"><input type="checkbox" id="f-an-on"> Pagó anual / por adelantado</label>
+      <div class="fld" id="f-an-w" style="margin:0"><label>Pagó hasta (inclusive)</label><input id="f-an" type="month"></div>
+    </div>
+    <div class="grid2">
+      <div class="fld"><label>Trato especial ($ por mes que no se cobra)</label><input id="f-tr" type="number" min="0" step="1000" placeholder="0"></div>
+      <div class="fld"><label>Precio resultante</label><div class="prev" id="f-prev"></div></div>
+    </div>
+    <div class="fld"><label>Observaciones (ubicación real, canjes, etc.)</label><textarea id="f-obs" placeholder="Ej: está en el G4"></textarea></div>
+  </div>
+  <div class="mf"><button class="btn" onclick="cerrar('ov-form')">Cancelar</button><button class="btn pri" onclick="guardarForm()">Guardar</button></div>
+</div></div>
+
+<!-- baja -->
+<div class="ov" id="ov-baja"><div class="modal" style="max-width:480px">
+  <div class="mh"><h2>Dar de baja</h2><button class="ib" onclick="cerrar('ov-baja')">✕</button></div>
+  <div class="mb">
+    <p id="b-info" style="margin-top:0"></p>
+    <div class="fld"><label>¿Por qué se fue? <span class="req">*</span></label>
+      <select id="b-mot"><option value="">Elegí un motivo…</option><option>Se llevó la embarcación</option><option>Vendió la embarcación</option><option>Se fue a otra guardería</option><option>Falta de pago</option><option>Mudanza</option><option>Otro</option></select></div>
+    <div class="fld"><label>Detalle</label><textarea id="b-det" placeholder="Contá un poco más (opcional)"></textarea></div>
+    <div class="fld"><label>Fecha de baja</label><input id="b-fec" type="date"></div>
+    <p class="note">No se borra: queda guardada en <b>Dadas de baja</b> con el motivo, y deja de sumar al total. Si vuelve, la podés reactivar.</p>
+  </div>
+  <div class="mf"><button class="btn" onclick="cerrar('ov-baja')">Cancelar</button><button class="btn danger" onclick="confirmarBaja()">Dar de baja</button></div>
+</div></div>
+
+<!-- avisos -->
+<div class="ov" id="ov-av"><div class="modal" style="max-width:560px">
+  <div class="mh"><h2>🔔 Avisos · <span id="av-mes"></span></h2><button class="ib" onclick="cerrar('ov-av')">✕</button></div>
+  <div class="mb" id="av-body"></div>
+  <div class="mf"><button class="btn pri" onclick="cerrar('ov-av')">Entendido</button></div>
+</div></div>
+
+<!-- confirm -->
+<div class="ov" id="ov-ask"><div class="modal" style="max-width:440px">
+  <div class="mh"><h2 id="ask-t"></h2></div>
+  <div class="mb" id="ask-b"></div>
+  <div class="mf"><button class="btn" id="ask-no">Cancelar</button><button class="btn pri" id="ask-si">Sí</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="file-in" accept=".json" style="display:none">
+
+<script>
+/* ════════ CONEXIÓN A SUPABASE ════════
+   URL del proyecto y clave PÚBLICA (publishable / anon). Nunca pongas acá la service_role / secret. */
+const SUPABASE_URL='https://uhbivovturjvnmozsvji.supabase.co';
+const SUPABASE_KEY='sb_publishable_zbdKRpbCUq0EUwZlL1fcCA_aPJCWYxU';
+
+const BK='embarcaciones_vp_backup';
+const COLS=['#0e7490','#2563eb','#7c3aed','#db2777','#ea580c','#16a34a','#0891b2','#ca8a04','#0d9488','#4f46e5','#be123c','#65a30d'];
+const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$ '+Math.round(n||0).toLocaleString('es-AR');
+const pad=n=>String(n).padStart(2,'0');
+const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const mesHoy=()=>hoyISO().slice(0,7);
+const mesLargo=k=>{const[y,m]=k.split('-');return MN[+m-1]+' '+y};
+const mesCorto=k=>{const[y,m]=k.split('-');return MN[+m-1].slice(0,3)+' '+y.slice(2)};
+const mesMas=(k,n)=>{let[y,m]=k.split('-').map(Number);m+=n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+'-'+pad(m)};
+const fechaLarga=iso=>{const[y,m,d]=iso.split('-');return +d+' de '+MN[+m-1].toLowerCase()+' de '+y};
+
+let ST=null;
+/* ════════ NUBE ════════
+   ST es el estado que usa la app. Para guardar se pasa a filas, se compara con lo último
+   que se sabe que hay en la base (SNAP) y se manda solo lo que cambió. */
+const T={config:{t:'emb_config',pk:['clave']},secciones:{t:'emb_secciones',pk:['id']},meses:{t:'emb_meses',pk:['mes']},
+  precios:{t:'emb_precios',pk:['mes','rubro']},boats:{t:'emb_embarcaciones',pk:['mes','id']},bajas:{t:'emb_bajas',pk:['uid']}};
+const ORDEN=Object.keys(T);
+const TABLA=Object.fromEntries(ORDEN.map(n=>[T[n].t,n]));
+const clave=(n,r)=>T[n].pk.map(c=>r[c]).join('|');
+const orden=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,orden(v[k])])):v;
+const igual=(a,b)=>JSON.stringify(orden(a??null))===JSON.stringify(orden(b??null));
+const vacio=()=>Object.fromEntries(ORDEN.map(n=>[n,new Map()]));
+const nuevoId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
+const nuevoUid=()=>'b'+nuevoId().toString(36)+Math.random().toString(36).slice(2,6);
+const filaBarco=b=>({id:+b.id,seccion:b.sec||'',cliente:b.cliente||'',embarcacion:b.emb||'',rubro:String(b.rubro??''),precio_especial:b.pe==null?null:+b.pe,trato:+b.trato||0,anual_hasta:b.anual||null,tipo_cuna:b.tipo||'',propietario_cuna:b.prop||'',paga_nicho:!!b.nicho,observaciones:b.obs||'',alta_mes:b.alta||null});
+const barcoFila=r=>({id:+r.id,sec:r.seccion,cliente:r.cliente,emb:r.embarcacion,rubro:r.rubro,pe:r.precio_especial==null?null:+r.precio_especial,trato:+r.trato||0,anual:r.anual_hasta,tipo:r.tipo_cuna,prop:r.propietario_cuna,nicho:r.paga_nicho,obs:r.observaciones,alta:r.alta_mes});
+function aFilas(st){
+  const F=vacio(),add=(n,r)=>F[n].set(clave(n,r),r);
+  if(st.dic)add('config',{clave:'dic',valor:st.dic});
+  st.secciones.forEach((s,i)=>add('secciones',{id:s.id,nombre:s.nombre,orden:i}));
+  Object.keys(st.meses).forEach(k=>{
+    add('meses',{mes:k});const m=st.meses[k];
+    Object.keys(m.precios).forEach(r=>add('precios',{mes:k,rubro:r,precio:+m.precios[r]||0}));
+    m.boats.forEach(b=>add('boats',{mes:k,...filaBarco(b)}));
+  });
+  st.bajas.forEach(b=>add('bajas',{uid:b.uid,...filaBarco(b),mes:b.mes,fecha:b.fecha,motivo:b.motivo||'',detalle:b.detalle||'',reactivada_mes:b.reactivada||null,seccion_nombre:b.secNombre||''}));
+  return F;
+}
+function deFilas(F){
+  const st={v:2,secciones:[...F.secciones.values()].sort((a,b)=>a.orden-b.orden).map(s=>({id:s.id,nombre:s.nombre})),meses:{},bajas:[]};
+  [...F.meses.keys()].sort().forEach(k=>st.meses[k]={precios:{},boats:[]});
+  F.precios.forEach(r=>{if(st.meses[r.mes])st.meses[r.mes].precios[r.rubro]=+r.precio});
+  F.boats.forEach(r=>{if(st.meses[r.mes])st.meses[r.mes].boats.push(barcoFila(r))});
+  F.bajas.forEach(r=>{const b={...barcoFila(r),uid:r.uid,mes:r.mes,fecha:r.fecha,motivo:r.motivo,detalle:r.detalle,secNombre:r.seccion_nombre};if(r.reactivada_mes)b.reactivada=r.reactivada_mes;st.bajas.push(b)});
+  const d=F.config.get('dic');if(d)st.dic=d.valor;
+  return st;
+}
+/* acepta los backups de la versión local y los de esta */
+function leerBackup(txt){
+  const d=JSON.parse(txt);
+  if(!d||!d.meses||!Object.keys(d.meses).length||!Array.isArray(d.secciones))throw new Error('no es un backup');
+  Object.values(d.meses).forEach(m=>{if(!m.precios||!Array.isArray(m.boats))throw new Error('no es un backup')});
+  const bajas=(d.bajas||[]).map(b=>({...b,uid:b.uid||nuevoUid()}));
+  return deFilas(aFilas({...d,bajas}));
+}
+
+const configurado=!/TU-PROYECTO|TU-CLAVE/.test(SUPABASE_URL+SUPABASE_KEY);
+const sb=configurado&&window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+let SNAP=vacio(),cola=Promise.resolve(),tPush=null,tRetry=null,guardando=false,errorNube='',canal=null,ultimaLectura=0,abierto=false;
+const enCola=fn=>(cola=cola.then(fn,fn));
+const chequear=r=>{if(r.error)throw r.error;return r};
+function hayCambios(){
+  if(!ST)return false;const F=aFilas(ST);
+  return ORDEN.some(n=>F[n].size!==SNAP[n].size||[...F[n]].some(([k,r])=>!igual(r,SNAP[n].get(k))));
+}
+async function leerTabla(n,mes){
+  const out=[];let tot=Infinity;
+  while(out.length<tot){
+    let q=sb.from(T[n].t).select('*',{count:'exact'});
+    if(mes)q=q.eq('mes',mes);
+    T[n].pk.forEach(c=>q=q.order(c));
+    const r=chequear(await q.range(out.length,out.length+999));
+    tot=r.count??r.data.length;if(!r.data.length)break;out.push(...r.data);
+  }
+  return out;
+}
+/* trae la base y la mezcla: lo que se tocó acá y todavía no se guardó no se pisa.
+   que = null (todo) o {tabla:true | Set(meses)} */
+async function bajar(que){
+  const R={...SNAP};
+  await Promise.all(ORDEN.map(async n=>{
+    const q=que?que[n]:true;if(!q)return;
+    const m=new Map(),pon=r=>m.set(clave(n,r),r);
+    if(q===true)(await leerTabla(n)).forEach(pon);
+    else{SNAP[n].forEach(r=>{if(!q.has(r.mes))pon(r)});(await Promise.all([...q].map(k=>leerTabla(n,k)))).flat().forEach(pon)}
+    R[n]=m;
+  }));
+  if(ST){
+    const L=aFilas(ST),X=vacio();
+    ORDEN.forEach(n=>new Set([...R[n].keys(),...L[n].keys()]).forEach(k=>{
+      const l=L[n].get(k),r=igual(l,SNAP[n].get(k))?R[n].get(k):l;if(r)X[n].set(k,r)}));
+    ST=deFilas(X);
+  }else ST=deFilas(R);
+  SNAP=R;if(!que)ultimaLectura=Date.now();
+  if(!ST.meses[VIEW.mes]&&meses().length)VIEW.mes=mesInicial();
+}
+async function subir(){
+  while(ST&&hayCambios()){
+    const F=aFilas(ST);
+    for(const n of ORDEN){
+      const rows=[...F[n]].filter(([k,r])=>!igual(r,SNAP[n].get(k)));
+      for(let i=0;i<rows.length;i+=500){
+        const p=rows.slice(i,i+500);
+        chequear(await sb.from(T[n].t).upsert(p.map(x=>x[1]),{onConflict:T[n].pk.join(',')}));
+        p.forEach(([k,r])=>SNAP[n].set(k,r));
+      }
+    }
+    for(const n of ['meses','precios','boats','bajas','secciones','config']){
+      const sobran=[...SNAP[n]].filter(([k])=>!F[n].has(k)),col=T[n].pk.slice(-1)[0],g={};
+      sobran.forEach(([k,r])=>{const m=T[n].pk.length>1?r.mes:'';(g[m]=g[m]||[]).push([k,r])});
+      for(const m in g)for(let i=0;i<g[m].length;i+=100){
+        const p=g[m].slice(i,i+100);let q=sb.from(T[n].t).delete().in(col,p.map(x=>x[1][col]));
+        if(m)q=q.eq('mes',m);
+        chequear(await q);p.forEach(([k,r])=>{SNAP[n].delete(k);
+          if(n==='meses')['precios','boats'].forEach(h=>SNAP[h].forEach((x,kk)=>{if(x.mes===r.mes)SNAP[h].delete(kk)}))});
+      }
+    }
+  }
+}
+function estadoNube(){
+  const e=$('nube');if(!e)return;
+  e.textContent=errorNube?'⚠ No se guardó · reintentar':guardando?'⟳ Guardando…':'☁ Guardado';
+  e.classList.toggle('warn',!!errorNube);e.title=errorNube||'Los datos se guardan solos en la nube';
+}
+function save(){guardando=true;estadoNube();clearTimeout(tPush);tPush=setTimeout(sincronizar,250)}
+function sincronizar(){
+  clearTimeout(tPush);clearTimeout(tRetry);
+  return enCola(async()=>{
+    if(!ST)return;
+    try{
+      if(errorNube){await bajar(null);redibujar()}
+      guardando=true;estadoNube();await subir();errorNube='';
+    }catch(e){console.error(e);errorNube=e.message||String(e);tRetry=setTimeout(sincronizar,8000)}
+    guardando=false;estadoNube();
+  });
+}
+/* si alguien está escribiendo o eligiendo en la pantalla, espera a que termine */
+let dibujoPend=false;
+const ocupado=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.closest('#secs,#pre,#cfg'))};
+function redibujar(){if(!abierto)return;if(ocupado()){dibujoPend=true;return}dibujoPend=false;render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dibujoPend&&!ocupado())redibujar()},150));
+/* cambios hechos desde otra computadora */
+let pend=null,tBajar=null;
+function alCambiar(p){
+  const n=TABLA[p.table];if(!n)return;
+  const del=p.eventType==='DELETE',r=del?p.old:p.new,k=clave(n,r);
+  if(del?!SNAP[n].has(k):igual(orden(r),SNAP[n].get(k)))return;
+  pend=pend||{};
+  if(n==='precios'||n==='boats'){if(!pend[n])pend[n]=new Set();if(pend[n]!==true)pend[n].add(r.mes)}else pend[n]=true;
+  clearTimeout(tBajar);tBajar=setTimeout(()=>{const q=pend;pend=null;traer(q)},500);
+}
+function traer(que){return enCola(async()=>{if(!ST)return;try{await bajar(que);redibujar()}catch(e){console.error(e)}})}
+function escuchar(){
+  if(canal)return;let primera=true;canal=sb.channel('embarcaciones');
+  ORDEN.forEach(n=>canal.on('postgres_changes',{event:'*',schema:'public',table:T[n].t},alCambiar));
+  canal.subscribe(s=>{if(s==='SUBSCRIBED'){if(!primera)traer(null);primera=false}});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&abierto&&Date.now()-ultimaLectura>60000)traer(null)});
+window.addEventListener('beforeunload',e=>{if(abierto&&(guardando||errorNube)&&hayCambios()){e.preventDefault();e.returnValue=''}});
+
+/* ── ingreso ── */
+function puerta(cual,msg){
+  abierto=false;document.body.classList.add('cerrado');
+  ['login','cargando','primera'].forEach(x=>$('pt-'+x).style.display=x===cual?'':'none');
+  $('pt-msg').textContent=msg||'';$('pt-msg').style.display=msg?'':'none';
+  $('pt-otra').style.display=cual==='cargando'&&msg?'':'none';$('pt-esp').style.display=msg?'none':'';
+}
+let entrando=false;
+async function entrar(){
+  if(entrando||abierto)return;entrando=true;puerta('cargando');
+  try{
+    ST=null;SNAP=vacio();await enCola(()=>bajar(null));
+    if(!meses().length){puerta('primera');return}
+    empezar();
+  }catch(e){
+    console.error(e);ST=null;
+    const c=e.code||'';
+    puerta('cargando',c==='PGRST205'||c==='42P01'?'Faltan las tablas: corré supabase_schema.sql en el SQL Editor de Supabase.':c==='42501'?'La base no da permiso: volvé a correr supabase_schema.sql completo.':'No se pudieron leer los datos: '+(e.message||e));
+  }finally{entrando=false}
+}
+function empezar(){
+  VIEW.mes=mesInicial();abierto=true;document.body.classList.remove('cerrado');
+  escuchar();estadoNube();render();setTimeout(()=>abrirAvisos(false),300);
+}
+async function login(ev){
+  ev.preventDefault();const b=$('lg-btn');b.disabled=true;$('pt-msg').style.display='none';
+  const {error}=await sb.auth.signInWithPassword({email:$('lg-mail').value.trim(),password:$('lg-pass').value});
+  b.disabled=false;$('lg-pass').value='';
+  if(error)return puerta('login',/invalid login/i.test(error.message)?'Email o contraseña incorrectos.':/not confirmed/i.test(error.message)?'Ese usuario no está confirmado en Supabase.':'No se pudo entrar: '+error.message);
+  entrar();
+}
+async function salir(){
+  if(abierto&&hayCambios()){await sincronizar();if(errorNube&&!confirm('Hay cambios que no se pudieron guardar. ¿Salir igual y perderlos?'))return}
+  if(canal){sb.removeChannel(canal);canal=null}
+  await sb.auth.signOut({scope:'local'});cerrarTodo();
+}
+function cerrarTodo(msg){ST=null;SNAP=vacio();errorNube='';guardando=false;clearTimeout(tPush);clearTimeout(tRetry);document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));puerta('login',msg)}
+$('prim-in').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;let d;
+  try{d=leerBackup(await f.text())}catch(x){return puerta('primera','Ese archivo no es un backup de Embarcaciones (.json).')}
+  puerta('cargando');
+  try{await enCola(async()=>{await bajar(null);if(!meses().length){ST=d;await subir()}});empezar();toast(`Listo: ${M().boats.length} embarcaciones cargadas en ${mesLargo(VIEW.mes)}`)}
+  catch(x){console.error(x);ST=null;puerta('primera','No se pudo subir: '+(x.message||x)+'. Probá de nuevo.')}
+});
+async function arrancar(){
+  if(!sb)return puerta('cargando',configurado?'No se pudo cargar la conexión. Revisá internet y recargá la página.':'Falta poner la URL y la clave pública de Supabase en index.html.');
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&abierto)setTimeout(()=>{if(canal){sb.removeChannel(canal);canal=null}cerrarTodo('Se cerró la sesión. Volvé a entrar.')},0)});
+  const {data}=await sb.auth.getSession();
+  data.session?entrar():puerta('login');
+}
+if(!localStorage.getItem(BK))try{localStorage.setItem(BK,hoyISO())}catch(e){}
+const meses=()=>Object.keys(ST.meses).sort();
+const ultimoMes=()=>meses().slice(-1)[0];
+function mesInicial(){const ms=meses(),h=mesHoy();if(ms.includes(h))return h;if(h<ms[0])return ms[0];return ms[ms.length-1]}
+const VIEW={mes:null,page:'emb',q:'',rubro:'',cerradas:new Set()};
+const M=()=>ST.meses[VIEW.mes];
+const secNom=id=>(ST.secciones.find(s=>s.id===id)||{nombre:id}).nombre;
+const secCol=id=>COLS[Math.max(0,ST.secciones.findIndex(s=>s.id===id))%COLS.length];
+
+/* precios / cálculos */
+const ef=(b,m)=>b.pe!=null?b.pe:(b.rubro?(m.precios[b.rubro]||0):0);
+const transf=v=>v*100/90;
+const anualActivo=(b,k)=>!!(b.anual&&b.anual>=k);
+function plata(k){
+  const m=ST.meses[k];let br=0,an=0,tr=0,ni=0;
+  m.boats.forEach(b=>{const e=ef(b,m);br+=e;if(anualActivo(b,k))an+=e;tr+=+b.trato||0;if(b.nicho)ni+=Math.round(e*.9)});
+  return {brutoEf:br,brutoTr:transf(br),anuales:an,tratos:tr,nichos:ni,netoEf:br-an-tr-ni,netoTr:transf(br)-an-tr-ni};
+}
+function altasDe(k){return ST.meses[k].boats.filter(b=>b.alta===k)}
+function bajasDe(k){return ST.bajas.filter(b=>b.mes===k&&!b.reactivada)}
+const rubrosOrden=()=>Object.keys(M().precios).sort((a,b)=>+a-+b);
+
+/* aplicar un cambio al mes visto y a los siguientes */
+function aplicar(fn){meses().filter(k=>k>=VIEW.mes).forEach(k=>fn(ST.meses[k],k))}
+
+/* ── render ── */
+function renderMbar(){
+  const ms=meses(),i=ms.indexOf(VIEW.mes),sig=mesMas(ultimoMes(),1);
+  $('mbar').innerHTML=`<button class="btn sm" ${i<=0?'disabled':''} onclick="irMes(-1)">◀</button>`+
+    ms.map(k=>`<button class="mtab ${k===VIEW.mes?'on':''} ${k===mesHoy()?'today':''}" onclick="verMes('${k}')">${mesCorto(k)}</button>`).join('')+
+    `<button class="btn sm" ${i>=ms.length-1?'disabled':''} onclick="irMes(1)">▶</button><span class="spacer"></span>`+
+    `<button class="btn navy" onclick="armarMes()">🔁 Armar ${mesLargo(sig)}</button>`;
+}
+function verMes(k){VIEW.mes=k;render()}
+function irMes(d){const ms=meses(),i=ms.indexOf(VIEW.mes)+d;if(ms[i])verMes(ms[i])}
+
+function badges(b,k){
+  let h='';
+  if(b.alta===k)h+=`<span class="bdg b-new">NUEVA</span>`;
+  if(b.anual){
+    if(b.anual>k)h+=`<span class="bdg b-anual" title="Pagó por adelantado">✔ Anual hasta ${mesCorto(b.anual)}</span>`;
+    else if(b.anual===k)h+=`<span class="bdg b-ult">⏳ Último mes del anual</span>`;
+    else if(b.anual===mesMas(k,-1))h+=`<span class="bdg b-vuelve">🔔 Vuelve a pagar este mes</span>`;
+  }
+  if(b.pe!=null)h+=`<span class="bdg b-esp">Precio especial</span>`;
+  if(+b.trato)h+=`<span class="bdg b-trato">Trato: no se cobra ${money(b.trato)}</span>`;
+  if(!b.rubro&&b.pe==null)h+=`<span class="bdg b-free">No abona</span>`;
+  return h;
+}
+function filaHtml(b,n,k,m){
+  const e=ef(b,m),cuna=b.sec==='CUNAS';
+  const opts=ST.secciones.map(s=>`<option value="${s.id}" ${s.id===b.sec?'selected':''}>${esc(s.nombre)}</option>`).join('');
+  const bd=badges(b,k);
+  return `<tr data-id="${b.id}">
+   <td class="n">${n}</td>
+   <td class="cli">${hl(b.cliente)}<div class="mob">${b.rubro?`<span class="rb">R${b.rubro}</span> `:''}<span class="mono" style="font-size:12px">${e?money(e):''}</span> ${bd}${b.obs?`<div class="obs">📝 ${esc(b.obs)}</div>`:''}</div></td>
+   <td class="emb">${hl(b.emb)}</td>
+   <td class="hide-sm">${b.rubro?`<span class="rb">Rubro ${b.rubro}</span>`:'<span class="rb none">Sin rubro</span>'}</td>
+   ${cuna?`<td class="hide-sm"><b>${esc(b.tipo||'—')}</b></td><td class="hide-sm" style="font-size:12.5px">${esc(b.prop||'—')}</td>`:''}
+   <td><select class="ubi" onchange="mover(${b.id},this.value)" title="Cambiar de sección">${opts}</select></td>
+   <td class="num mono hide-sm">${e?money(e):'—'}</td>
+   <td class="num mono hide-sm" style="color:var(--mute)">${e?money(transf(e)):'—'}</td>
+   ${cuna?`<td class="num mono hide-sm" style="color:#b45309">${b.nicho&&e?money(e*.9):'—'}</td>`:''}
+   <td class="hide-sm">${bd}${b.obs?`<div class="obs">${esc(b.obs)}</div>`:''}</td>
+   <td class="act"><button class="ib" title="Editar" onclick="abrirForm(${b.id})">✏️</button><button class="ib" title="Dar de baja" onclick="abrirBaja(${b.id})">🗑</button></td></tr>`;
+}
+function hl(s){s=esc(s);const q=VIEW.q.trim();if(!q)return s;const i=s.toLowerCase().indexOf(esc(q).toLowerCase());return i<0?s:s.slice(0,i)+'<mark class="hl">'+s.slice(i,i+q.length)+'</mark>'+s.slice(i+q.length)}
+function coincide(b){
+  const q=VIEW.q.trim().toLowerCase();
+  if(q&&!(b.cliente+' '+b.emb+' '+(b.obs||'')+' '+(b.prop||'')).toLowerCase().includes(q))return false;
+  if(VIEW.rubro==='-'&&b.rubro)return false;
+  if(VIEW.rubro&&VIEW.rubro!=='-'&&b.rubro!==VIEW.rubro)return false;
+  return true;
+}
+function renderEmb(){
+  const k=VIEW.mes,m=M(),tot=m.boats.length;
+  const prev=ST.meses[mesMas(k,-1)],prevN=prev?prev.boats.length:(ST.dic&&mesMas(k,-1)===ST.dic.mes?ST.dic.total:null),dif=prevN==null?null:tot-prevN;
+  const al=altasDe(k).length,ba=bajasDe(k).length,p=plata(k);
+  const anAct=m.boats.filter(b=>anualActivo(b,k)).length;
+  $('kpis').innerHTML=`
+   <div class="kpi big"><div class="lb">Total embarcaciones · ${mesLargo(k)}</div><div class="v">${tot}</div>
+     <div class="s">${dif==null?'Primer mes del sistema':dif===0?'Igual que el mes anterior':`<span class="${dif>0?'up':'down'}">${dif>0?'▲ +':'▼ '}${dif}</span> vs. ${mesLargo(mesMas(k,-1))}`}</div></div>
+   <div class="kpi"><div class="lb">Altas del mes</div><div class="v up">${al?'+'+al:0}</div><div class="s">nuevas</div></div>
+   <div class="kpi click" onclick="irPage('bajas')"><div class="lb">Bajas del mes</div><div class="v ${ba?'down':''}">${ba?'−'+ba:0}</div><div class="s">ver motivos →</div></div>
+   <div class="kpi"><div class="lb">Pagos anuales</div><div class="v">${anAct}</div><div class="s">con anual vigente</div></div>
+   <div class="kpi click" onclick="irPage('res')"><div class="lb">💰 Neto aprox. del mes</div><div class="v" style="font-size:21px">${money(p.netoEf)}</div><div class="s">efectivo · ver detalle →</div></div>`;
+  const porSec={};m.boats.forEach(b=>{(porSec[b.sec]=porSec[b.sec]||[]).push(b)});
+  $('schips').innerHTML=ST.secciones.map(s=>`<span class="schip" style="--c:${secCol(s.id)}" onclick="irSec('${s.id}')">${esc(s.nombre)} <b>${(porSec[s.id]||[]).length}</b></span>`).join('');
+  // filtro rubros
+  const fr=$('f-rubro');fr.innerHTML=`<option value="">Todos los rubros</option><option value="-">Sin rubro</option>`+rubrosOrden().map(r=>`<option value="${r}">Rubro ${r}</option>`).join('');fr.value=VIEW.rubro;
+  const filtrando=VIEW.q.trim()||VIEW.rubro;let hits=0;
+  let html='';
+  ST.secciones.forEach(s=>{
+    const all=(porSec[s.id]||[]).slice().sort((a,b)=>a.cliente.localeCompare(b.cliente,'es')||a.emb.localeCompare(b.emb,'es'));
+    const list=all.filter(coincide);hits+=list.length;
+    if(filtrando&&!list.length)return;
+    const sub=all.reduce((a,b)=>a+ef(b,m),0),cuna=s.id==='CUNAS';
+    const closed=VIEW.cerradas.has(s.id)&&!filtrando;
+    html+=`<div class="sec ${closed?'closed':''}" id="sec-${s.id}" style="--c:${secCol(s.id)}">
+     <div class="sec-h" onclick="togSec('${s.id}')"><span class="arr">▼</span><h3>${esc(s.nombre)}</h3><span class="cnt">${all.length}</span>${filtrando?`<span class="note">${list.length} coinciden</span>`:''}<span class="spacer"></span><span class="plata hide-sm">Efectivo ${money(sub)}</span>
+     <button class="btn sm" onclick="event.stopPropagation();abrirForm(null,'${s.id}')">＋</button></div>
+     <div class="sec-b">${list.length?`<table><thead><tr><th>N°</th><th>Cliente</th><th>Embarcación</th><th class="hide-sm">Rubro</th>${cuna?'<th class="hide-sm">Tipo</th><th class="hide-sm">Propietario</th>':''}<th>Sección</th><th class="num hide-sm">Efectivo</th><th class="num hide-sm">Transf.</th>${cuna?'<th class="num hide-sm">Nicho a pagar</th>':''}<th class="hide-sm">Notas</th><th></th></tr></thead><tbody>${list.map((b,i)=>filaHtml(b,i+1,k,m)).join('')}</tbody></table>`:`<div class="empty">No hay embarcaciones en esta sección.</div>`}${subtotalHtml(s,all,k,m)}</div></div>`;
+  });
+  if(filtrando&&!hits)html=`<div class="card empty">No encontré nada con esa búsqueda.</div>`;
+  $('secs').innerHTML=html;
+  $('btn-tog').textContent=VIEW.cerradas.size>=ST.secciones.length?'Abrir todas':'Cerrar todas';
+  const bm=bajasDe(k);
+  $('bajas-mes').innerHTML=bm.length?`<div class="card"><h3>📤 Se fueron en ${mesLargo(k)} (${bm.length})</h3>${tablaBajas(bm,false)}</div>`:'';
+}
+function subtotalHtml(s,all,k,m){
+  if(!all.length)return '';
+  let br=0,an=0,tr=0,ni=0;all.forEach(b=>{const e=ef(b,m);br+=e;if(anualActivo(b,k))an+=e;tr+=+b.trato||0;if(b.nicho)ni+=e*.9});
+  const cuna=s.id==='CUNAS',fila=(l,a,c,cls='')=>`<tr class="${cls}"><td>${l}</td><td class="num mono">${money(a)}</td><td class="num mono">${money(c)}</td></tr>`;
+  return `<div class="stot"><div class="stot-l"><b>Subtotal ${esc(s.nombre)}</b><span>${all.length} embarcaci${all.length===1?'ón':'ones'}</span></div>
+   <table class="stot-t"><thead><tr><th></th><th class="num">Transferencia</th><th class="num">Efectivo</th></tr></thead><tbody>
+   ${fila('Bruto',transf(br),br,'b')}
+   ${an?fila('− Pagos anuales',an,an):''}
+   ${tr?fila('− Tratos especiales',tr,tr):''}
+   ${ni?fila('− Nichos a pagar (90%)',ni,ni):''}
+   ${(an||tr||ni)?fila(cuna?'Les queda':'Neto',transf(br)-an-tr-ni,br-an-tr-ni,'t'):''}
+   </tbody></table></div>`;
+}
+function togSec(id){VIEW.cerradas.has(id)?VIEW.cerradas.delete(id):VIEW.cerradas.add(id);renderEmb()}
+function toggleTodas(){if(VIEW.cerradas.size>=ST.secciones.length)VIEW.cerradas.clear();else ST.secciones.forEach(s=>VIEW.cerradas.add(s.id));renderEmb()}
+function irSec(id){VIEW.cerradas.delete(id);renderEmb();const el=$('sec-'+id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ── mover ── */
+function mover(id,sec){
+  const b=M().boats.find(x=>x.id===id);if(!b)return;const de=b.sec;
+  aplicar(m=>{const x=m.boats.find(y=>y.id===id);if(x){x.sec=sec;if(sec!=='CUNAS'){}}});
+  save();render();
+  toast(`<b>${esc(b.emb)}</b> pasó de ${esc(secNom(de))} a <b>${esc(secNom(sec))}</b>`,()=>{aplicar(m=>{const x=m.boats.find(y=>y.id===id);if(x)x.sec=de});save();render()});
+  setTimeout(()=>{const tr=document.querySelector(`tr[data-id="${id}"]`);if(tr){tr.classList.add('flash');}},30);
+}
+
+/* ── formulario ── */
+let EDIT=null;
+function abrirForm(id,secDef){
+  EDIT=id||null;const b=id?M().boats.find(x=>x.id===id):null;
+  $('f-tit').textContent=b?'Editar embarcación':'Nueva embarcación';
+  $('f-sec').innerHTML=ST.secciones.map(s=>`<option value="${s.id}">${esc(s.nombre)}</option>`).join('');
+  $('f-rub').innerHTML=`<option value="">Sin rubro (no abona)</option>`+rubrosOrden().map(r=>`<option value="${r}">Rubro ${r} · ${money(M().precios[r])}</option>`).join('');
+  const props=new Set();Object.values(ST.meses).forEach(m=>m.boats.forEach(x=>x.prop&&props.add(x.prop)));props.add('VIEJO PUERTO');
+  $('dl-prop').innerHTML=[...props].sort().map(p=>`<option value="${esc(p)}">`).join('');
+  $('f-cli').value=b?b.cliente:'';$('f-emb').value=b?b.emb:'';
+  $('f-sec').value=b?b.sec:(secDef||ST.secciones[0].id);$('f-rub').value=b?b.rubro:'';
+  $('f-tipo').value=b?b.tipo||'':'';$('f-prop').value=b?b.prop||'':'';$('f-nicho').checked=b?!!b.nicho:false;
+  $('f-pe-on').checked=!!(b&&b.pe!=null);$('f-pe').value=b&&b.pe!=null?b.pe:'';
+  $('f-an-on').checked=!!(b&&b.anual);$('f-an').value=b&&b.anual?b.anual:mesMas(VIEW.mes,11);
+  $('f-tr').value=b&&+b.trato?b.trato:'';$('f-obs').value=b?b.obs||'':'';
+  formUI();abrir('ov-form');setTimeout(()=>$('f-cli').focus(),50);
+}
+function formUI(){
+  $('f-cuna').style.display=$('f-sec').value==='CUNAS'?'':'none';
+  $('f-pe-w').style.display=$('f-pe-on').checked?'':'none';
+  $('f-an-w').style.display=$('f-an-on').checked?'':'none';
+  const r=$('f-rub').value,pe=$('f-pe-on').checked&&$('f-pe').value!==''?+$('f-pe').value:null;
+  const e=pe!=null?pe:(r?M().precios[r]||0:0);
+  $('f-prev').innerHTML=e?`Efectivo ${money(e)} · Transf. ${money(transf(e))}`:'No abona ($ 0)';
+}
+['f-sec','f-rub','f-pe-on','f-pe','f-an-on'].forEach(id=>{$(id).addEventListener('input',formUI);$(id).addEventListener('change',formUI)});
+$('f-prop').addEventListener('input',()=>{const p=$('f-prop').value.trim().toUpperCase();$('f-nicho').checked=!!p&&p!=='VIEJO PUERTO'});
+function guardarForm(){
+  const cli=$('f-cli').value.trim(),emb=$('f-emb').value.trim();
+  if(!cli||!emb){toast('Completá cliente y embarcación');return}
+  const sec=$('f-sec').value,cuna=sec==='CUNAS';
+  const d={cliente:cli,emb,sec,rubro:$('f-rub').value,
+    pe:$('f-pe-on').checked&&$('f-pe').value!==''?+$('f-pe').value:null,
+    anual:$('f-an-on').checked&&$('f-an').value?$('f-an').value:null,
+    trato:+$('f-tr').value||0,tipo:cuna?$('f-tipo').value:'',prop:cuna?$('f-prop').value.trim():'',nicho:cuna&&$('f-nicho').checked,obs:$('f-obs').value.trim()};
+  if(EDIT&&!M().boats.some(x=>x.id===EDIT)){cerrar('ov-form');render();toast('Esa embarcación ya no está en este mes: la dieron de baja desde otra computadora');return}
+  if(EDIT){aplicar(m=>{const x=m.boats.find(y=>y.id===EDIT);if(x)Object.assign(x,d)});toast(`Se guardaron los cambios de <b>${esc(emb)}</b>`)}
+  else{const id=nuevoId();aplicar((m,k)=>m.boats.push({...d,id,alta:VIEW.mes}));toast(`<b>${esc(emb)}</b> se sumó a ${esc(secNom(sec))}. Total: ${M().boats.length}`)}
+  save();cerrar('ov-form');render();
+}
+
+/* ── bajas ── */
+let BAJA=null;
+function abrirBaja(id){
+  BAJA=id;const b=M().boats.find(x=>x.id===id);
+  $('b-info').innerHTML=`<b>${esc(b.emb)}</b> · ${esc(b.cliente)}<br><span class="note">${esc(secNom(b.sec))}${b.rubro?' · Rubro '+b.rubro:''}</span>`;
+  $('b-mot').value='';$('b-det').value='';
+  const h=hoyISO();$('b-fec').value=h.slice(0,7)===VIEW.mes?h:VIEW.mes+'-01';
+  abrir('ov-baja');
+}
+function confirmarBaja(){
+  const mot=$('b-mot').value,det=$('b-det').value.trim();
+  if(!mot){toast('Elegí el motivo de la baja');$('b-mot').focus();return}
+  if(mot==='Otro'&&!det){toast('Contá en el detalle por qué se fue');$('b-det').focus();return}
+  const b=M().boats.find(x=>x.id===BAJA);
+  if(!b){cerrar('ov-baja');render();toast('Ya la habían dado de baja desde otra computadora');return}
+  ST.bajas.push({...b,uid:nuevoUid(),mes:VIEW.mes,fecha:$('b-fec').value||hoyISO(),motivo:mot,detalle:det,secNombre:secNom(b.sec)});
+  aplicar(m=>{m.boats=m.boats.filter(x=>x.id!==BAJA)});
+  save();cerrar('ov-baja');render();
+  toast(`<b>${esc(b.emb)}</b> quedó en Dadas de baja. Total: ${M().boats.length}`);
+}
+function tablaBajas(list,full){
+  return `<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th>${full?'<th>Mes</th>':''}<th>Cliente</th><th>Embarcación</th><th class="hide-sm">Estaba en</th><th>Motivo</th><th></th></tr></thead><tbody>${
+   list.map(b=>`<tr style="${b.reactivada?'opacity:.55':''}"><td class="mono" style="white-space:nowrap;font-size:12.5px">${b.fecha.split('-').reverse().join('/')}</td>${full?`<td>${mesCorto(b.mes)}</td>`:''}<td class="cli">${esc(b.cliente)}</td><td class="emb">${esc(b.emb)}</td><td class="hide-sm">${esc(b.secNombre||secNom(b.sec))}${b.rubro?` · R${b.rubro}`:''}</td><td><b>${esc(b.motivo)}</b>${b.detalle?`<div class="obs">${esc(b.detalle)}</div>`:''}${b.reactivada?`<div class="obs">↩ Reactivada en ${mesCorto(b.reactivada)}</div>`:''}</td>
+   <td class="act">${b.reactivada?'':`<button class="btn sm" onclick="reactivar('${esc(b.uid)}')">↩ Volvió</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function reactivar(uid){
+  const busca=()=>ST.bajas.find(b=>b.uid===uid&&!b.reactivada);let r=busca();if(!r)return;
+  const destino=ultimoMes();
+  ask('¿Volvió?',`<b>${esc(r.emb)}</b> vuelve a sumar desde <b>${mesLargo(destino)}</b>, en ${esc(secNom(r.sec))}. Queda registrado que se había ido.`,()=>{
+    r=busca();if(!r||!ST.meses[destino])return render();
+    r.reactivada=destino;
+    const {uid:_u,mes:_m,fecha,motivo,detalle,secNombre,reactivada,...b}=r;
+    if(!ST.secciones.some(s=>s.id===b.sec))b.sec=ST.secciones[0].id;
+    ST.meses[destino].boats=ST.meses[destino].boats.filter(x=>x.id!==b.id);ST.meses[destino].boats.push({...b,alta:destino});
+    save();render();toast(`<b>${esc(r.emb)}</b> volvió a ${esc(secNom(b.sec))}`);
+  });
+}
+function renderBajas(){
+  const list=ST.bajas.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const cnt={};ST.bajas.filter(b=>!b.reactivada).forEach(b=>cnt[b.motivo]=(cnt[b.motivo]||0)+1);
+  $('bajas').innerHTML=`<div class="card"><h3>📤 Dadas de baja (${list.filter(b=>!b.reactivada).length})</h3>
+   <p class="note" style="margin-top:-6px">No suman al total. Quedan guardadas con el motivo para saber por qué se fueron.</p>
+   ${Object.keys(cnt).length?`<div class="schips">${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<span class="schip" style="--c:#b91c1c">${esc(m)} <b>${n}</b></span>`).join('')}</div>`:''}
+   ${list.length?tablaBajas(list,true):'<div class="empty">Todavía no se dio de baja ninguna embarcación.</div>'}</div>`;
+}
+
+/* ── armar mes ── */
+function armarMes(){
+  const ult=ultimoMes(),sig=mesMas(ult,1);
+  const vuelven=ST.meses[ult].boats.filter(b=>b.anual===ult);
+  ask(`Armar ${mesLargo(sig)}`,`Se copia <b>${mesLargo(ult)}</b> tal cual: las ${ST.meses[ult].boats.length} embarcaciones, en el mismo lugar y con los mismos precios.${vuelven.length?`<br><br>🔔 En ${mesLargo(sig)} <b>vuelven a pagar ${vuelven.length}</b> que tenían el anual hasta ${mesLargo(ult)}: ${vuelven.map(b=>esc(b.emb)).join(', ')}.`:''}`,()=>{
+    if(ST.meses[sig]){VIEW.mes=sig;render();toast(`${mesLargo(sig)} ya estaba armado`);return}
+    ST.meses[sig]={precios:{...ST.meses[ult].precios},boats:ST.meses[ult].boats.map(b=>({...b}))};
+    save();VIEW.mes=sig;render();toast(`Listo, se armó ${mesLargo(sig)}`);
+    if(vuelven.length)setTimeout(()=>abrirAvisos(true),400);
+  },'Armar');
+}
+
+/* ── avisos ── */
+function avisosDe(k){
+  const m=ST.meses[k];if(!m)return {vuelven:[],ultimo:[],pronto:[]};
+  return {vuelven:m.boats.filter(b=>b.anual===mesMas(k,-1)),ultimo:m.boats.filter(b=>b.anual===k),
+          pronto:m.boats.filter(b=>b.anual===mesMas(k,1)||b.anual===mesMas(k,2)).sort((a,b)=>a.anual.localeCompare(b.anual))};
+}
+function abrirAvisos(forzar){
+  const k=VIEW.mes,a=avisosDe(k),n=a.vuelven.length+a.ultimo.length+a.pronto.length;
+  if(!n&&!forzar)return;
+  $('av-mes').textContent=mesLargo(k);
+  const it=b=>`<div class="av-it"><div class="t"><b>${esc(b.emb)}</b> · ${esc(b.cliente)}<div class="m">${esc(secNom(b.sec))} · ${money(ef(b,ST.meses[k]))} efectivo</div></div></div>`;
+  let h='';
+  if(a.vuelven.length)h+=`<div class="av-g o"><h4>🔔 Vuelven a pagar este mes (${a.vuelven.length})</h4>${a.vuelven.map(it).join('')}</div>`;
+  if(a.ultimo.length)h+=`<div class="av-g y"><h4>⏳ Último mes del anual · el mes que viene vuelven a pagar (${a.ultimo.length})</h4>${a.ultimo.map(it).join('')}</div>`;
+  if(a.pronto.length)h+=`<div class="av-g g"><h4>📅 Se les termina el anual pronto (${a.pronto.length})</h4>${a.pronto.map(b=>it(b).replace('</div></div></div>',` · hasta ${mesLargo(b.anual)}</div></div></div>`)).join('')}</div>`;
+  if(!h)h=`<div class="empty">No hay avisos para ${mesLargo(k)}. 👍</div>`;
+  $('av-body').innerHTML=h;abrir('ov-av');
+}
+function contarAvisos(){const a=avisosDe(VIEW.mes);$('av-n').textContent=a.vuelven.length+a.ultimo.length+a.pronto.length}
+
+/* ── resumen ── */
+function renderRes(){
+  const ms=meses(),k=VIEW.mes,p=plata(k);
+  const ref=ST.dic&&ms[0]===mesMas(ST.dic.mes,1)?ST.dic:null;
+  const max=Math.max(...ms.map(x=>ST.meses[x].boats.length),ref?ref.total:1,1);
+  const fila=(l,v,cls='')=>`<tr class="${cls}"><td>${l}</td><td class="num mono">${money(v[0])}</td><td class="num mono">${money(v[1])}</td></tr>`;
+  $('res').innerHTML=`
+  <div class="card"><h3>🚤 Cantidad de embarcaciones por mes</h3>
+   <div class="bars">${ref?`<div class="bar ref"><div class="v">${ref.total}</div><div class="c" style="height:${Math.max(6,ref.total/max*120)}px"></div><div class="l">${mesCorto(ref.mes)}</div></div>`:''}${ms.map(x=>{const n=ST.meses[x].boats.length;return `<div class="bar ${x===k?'on':''}" onclick="verMes('${x}')"><div class="v">${n}</div><div class="c" style="height:${Math.max(6,n/max*120)}px"></div><div class="l">${mesCorto(x)}</div></div>`}).join('')}</div>
+   <div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Mes</th><th class="num">Total</th><th class="num">Altas</th><th class="num">Bajas</th><th class="num">Variación</th>${ST.secciones.map(s=>`<th class="num hide-sm">${esc(s.nombre.replace('Galpón ','G').replace(' · Motos de agua','').replace('Lanchas en trailer · ','').replace('Kayaks · Botes a remo','Kayaks').replace('Cunas náuticas','Cunas'))}</th>`).join('')}</tr></thead><tbody>${ref?`<tr style="color:var(--mute)"><td><b>${mesLargo(ref.mes)}</b> <span class="note">${esc(ref.nota||'(cierre, referencia)')}</span></td><td class="num"><b>${ref.total}</b></td><td></td><td></td><td></td>${ST.secciones.map(()=>'<td class="hide-sm"></td>').join('')}</tr>`:''}${
+    ms.map((x,i)=>{const bs=ST.meses[x].boats,n=bs.length,pv=i?ST.meses[ms[i-1]].boats.length:(ref?ref.total:null),d=pv==null?null:n-pv;
+     return `<tr style="${x===k?'background:#fff7ed':''}"><td><b>${mesLargo(x)}</b></td><td class="num"><b>${n}</b></td><td class="num up">${altasDe(x).length||''}</td><td class="num down">${bajasDe(x).length||''}</td><td class="num">${d==null?'—':d===0?'=':`<span class="${d>0?'up':'down'}">${d>0?'+':''}${d}</span>`}</td>${ST.secciones.map(s=>`<td class="num hide-sm">${bs.filter(b=>b.sec===s.id).length}</td>`).join('')}</tr>`}).join('')}</tbody></table></div></div>
+  <div class="card"><h3>💰 Plata aproximada · ${mesLargo(k)}</h3>
+   <p class="note" style="margin-top:-6px">Es una referencia a grandes rasgos, calculada con los precios de cada rubro. No reemplaza al sistema de cobro.</p>
+   <table class="plata-t"><thead><tr><th></th><th class="num">Transferencia</th><th class="num">Efectivo</th></tr></thead><tbody>
+    ${fila('Total bruto mensual',[p.brutoTr,p.brutoEf])}
+    ${fila('− Perdido por pagos anuales',[p.anuales,p.anuales])}
+    ${fila('− Perdido por tratos especiales',[p.tratos,p.tratos])}
+    ${fila('− Perdido por nichos',[p.nichos,p.nichos])}
+    ${fila('Total neto mensual',[p.netoTr,p.netoEf],'tot')}
+   </tbody></table></div>`;
+}
+
+/* ── precios ── */
+function renderPre(){
+  const m=M(),rs=rubrosOrden(),cnt={};m.boats.forEach(b=>{if(b.rubro)cnt[b.rubro]=(cnt[b.rubro]||0)+1});
+  $('pre').innerHTML=`<div class="card"><h3>🏷 Precios por rubro · ${mesLargo(VIEW.mes)}</h3>
+   <p class="note" style="margin-top:-6px">Cargás el precio en efectivo y la transferencia se calcula sola (efectivo + 10%). El cambio se aplica a ${mesLargo(VIEW.mes)} y a los meses siguientes.</p>
+   <div class="toolbar" style="margin:10px 0"><b>Aumento general</b><input id="aum" type="number" step="0.5" placeholder="%" style="width:90px;border:1px solid var(--line);border-radius:10px;padding:8px"><label class="chk" style="margin:0"><input type="checkbox" id="aum-r" checked> Redondear a $1.000</label><button class="btn pri" onclick="aumentar()">Aplicar a todos los rubros</button></div>
+   <div style="overflow-x:auto"><table><thead><tr><th>Rubro</th><th class="num">Efectivo</th><th class="num">Transferencia</th><th class="num">Embarcaciones</th><th></th></tr></thead><tbody>${
+    rs.map(r=>`<tr><td><span class="rb">Rubro ${r}</span></td><td class="num"><input class="pr-in mono" type="number" step="1000" value="${m.precios[r]}" onchange="setPrecio('${r}',this.value)"></td><td class="num mono" style="color:var(--mute)">${money(transf(m.precios[r]))}</td><td class="num">${cnt[r]||0}</td><td class="act">${cnt[r]?'':`<button class="ib" title="Borrar rubro" onclick="borrarRubro('${r}')">🗑</button>`}</td></tr>`).join('')}</tbody></table></div>
+   <div class="toolbar" style="margin:12px 0 0"><b>Nuevo rubro</b><input id="nr-n" type="number" placeholder="N°" style="width:80px;border:1px solid var(--line);border-radius:10px;padding:8px"><input id="nr-p" type="number" step="1000" placeholder="Precio efectivo" style="width:160px;border:1px solid var(--line);border-radius:10px;padding:8px"><button class="btn" onclick="nuevoRubro()">＋ Agregar</button></div></div>`;
+}
+function setPrecio(r,v){v=+v;if(!(v>=0))return;aplicar(m=>{m.precios[r]=v});save();renderPre();toast(`Rubro ${r}: ${money(v)} efectivo`)}
+function aumentar(){
+  const p=+$('aum').value,red=$('aum-r').checked;if(!p){toast('Poné el % de aumento');return}
+  ask(`Aumentar ${p}%`,`Se suben todos los precios de los rubros un <b>${p}%</b> desde ${mesLargo(VIEW.mes)}${red?', redondeado a $1.000':''}. Los precios especiales no se tocan.`,()=>{
+    aplicar(m=>{Object.keys(m.precios).forEach(r=>{let v=m.precios[r]*(1+p/100);m.precios[r]=red?Math.round(v/1000)*1000:Math.round(v)})});
+    save();render();toast(`Precios aumentados ${p}%`);
+  },'Aumentar');
+}
+function nuevoRubro(){const n=String(+$('nr-n').value||''),p=+$('nr-p').value;if(!n||!(p>=0)){toast('Completá número y precio');return}if(M().precios[n]!=null){toast('Ese rubro ya existe');return}aplicar(m=>{m.precios[n]=p});save();renderPre()}
+function borrarRubro(r){aplicar(m=>{delete m.precios[r]});save();renderPre()}
+
+/* ── config ── */
+function renderCfg(){
+  const lb=localStorage.getItem(BK);
+  $('cfg').innerHTML=`<div class="card"><h3>📁 Secciones / galpones</h3>
+   <p class="note" style="margin-top:-6px">Podés cambiarles el nombre, el orden o agregar una nueva (por ej. un galpón nuevo).</p>
+   <table><tbody>${ST.secciones.map((s,i)=>`<tr><td style="width:30px"><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${secCol(s.id)}"></span></td><td><input class="pr-in" style="width:100%;text-align:left" value="${esc(s.nombre)}" onchange="renSec('${s.id}',this.value)"></td><td class="num">${M().boats.filter(b=>b.sec===s.id).length}</td><td class="act" style="width:120px"><button class="ib" onclick="movSec(${i},-1)">⬆</button><button class="ib" onclick="movSec(${i},1)">⬇</button><button class="ib" onclick="borrarSec('${s.id}')">🗑</button></td></tr>`).join('')}</tbody></table>
+   <div class="toolbar" style="margin:12px 0 0"><input id="ns" placeholder="Nombre de la nueva sección" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px"><button class="btn" onclick="nuevaSec()">＋ Agregar sección</button></div></div>
+  <div class="card"><h3>💾 Backup y Excel</h3>
+   <p class="note" style="margin-top:-6px">Los datos se guardan solos en la nube y los ven todos los usuarios. Igual conviene bajar un backup cada tanto (último en esta compu: ${lb?lb.split('-').reverse().join('/'):'nunca'}).</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="descargarBackup()">💾 Descargar backup</button><button class="btn" onclick="$('file-in').click()">📂 Restaurar backup</button><button class="btn" onclick="exportarExcel()">📊 Exportar ${mesLargo(VIEW.mes)} a Excel</button><button class="btn" onclick="window.print()">🖨 Imprimir</button></div></div>
+  <div class="card"><h3>⚠️ Avanzado</h3><div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn" onclick="borrarUltimoMes()" ${meses().length<2?'disabled':''}>🗑 Borrar el último mes (${mesLargo(ultimoMes())})</button></div></div>`;
+}
+function renSec(id,v){v=v.trim();if(!v)return;ST.secciones.find(s=>s.id===id).nombre=v;save();render()}
+function movSec(i,d){const j=i+d;if(j<0||j>=ST.secciones.length)return;[ST.secciones[i],ST.secciones[j]]=[ST.secciones[j],ST.secciones[i]];save();render()}
+function nuevaSec(){const v=$('ns').value.trim();if(!v)return;ST.secciones.push({id:'S'+Date.now(),nombre:v});save();render();toast(`Se agregó la sección ${esc(v)}`)}
+function borrarSec(id){if(Object.values(ST.meses).some(m=>m.boats.some(b=>b.sec===id))){toast('Primero mové las embarcaciones de esa sección (en algún mes todavía tiene)');return}ST.secciones=ST.secciones.filter(s=>s.id!==id);save();render()}
+function borrarUltimoMes(){const u=ultimoMes();ask(`Borrar ${mesLargo(u)}`,`Se borra el mes completo. Las bajas registradas en ese mes también se borran. Se borra para todos los usuarios.`,()=>{if(ultimoMes()!==u)return render();delete ST.meses[u];ST.bajas=ST.bajas.filter(b=>b.mes!==u);ST.bajas.forEach(b=>{if(b.reactivada===u)delete b.reactivada});if(!ST.meses[VIEW.mes])VIEW.mes=ultimoMes();save();render()},'Borrar')}
+function descargarBackup(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(ST)],{type:'application/json'}));
+  a.download=`backup embarcaciones ${hoyISO()}.json`;a.click();localStorage.setItem(BK,hoyISO());render();
+}
+$('file-in').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=leerBackup(rd.result);ask('Restaurar backup','Se reemplaza todo lo que hay en la nube por lo del backup, para todos los usuarios.',()=>{ST=d;VIEW.mes=mesInicial();save();render();toast('Backup restaurado')},'Restaurar')}catch(x){toast('Ese archivo no es un backup válido')}};rd.readAsText(f);e.target.value=''});
+function exportarExcel(){
+  if(typeof XLSX==='undefined'){toast('Para exportar a Excel necesitás conexión a internet');return}
+  const k=VIEW.mes,m=M(),rows=[],p=plata(k);
+  ST.secciones.forEach(s=>{
+    const bs=m.boats.filter(b=>b.sec===s.id).sort((a,b)=>a.cliente.localeCompare(b.cliente,'es'));
+    const cuna=s.id==='CUNAS';
+    rows.push([s.nombre.toUpperCase()]);
+    rows.push(cuna?['CLIENTE','EMBARCACION','RUBRO','TIPO','TRANSFERENCIA','EFECTIVO','A PAGAR NICHOS','PROPIETARIO DE CUNA','PAGOS ANUALES','OBSERVACIONES']:['CLIENTE','EMBARCACION','RUBRO','TRANSFERENCIA','EFECTIVO','TRATOS ESPECIALES','PAGOS ANUALES','OBSERVACIONES']);
+    bs.forEach(b=>{const e=ef(b,m),an=anualActivo(b,k)?e:'',obs=[b.anual?`PAGO HASTA ${mesLargo(b.anual).toUpperCase()} INCLUSIVE`:'',b.obs].filter(Boolean).join(' - ');
+      rows.push(cuna?[b.cliente,b.emb,b.rubro?'RUBRO '+b.rubro:'S/R',b.tipo,Math.round(transf(e)),e,b.nicho?Math.round(e*.9):'',b.prop,an,obs]:[b.cliente,b.emb,b.rubro?'RUBRO '+b.rubro:'S/R',Math.round(transf(e)),e,+b.trato||'',an,obs])});
+    rows.push(['TOTAL '+s.nombre.toUpperCase(),bs.length]);rows.push([]);
+  });
+  rows.push(['TOTAL EMBARCACIONES',m.boats.length]);rows.push([]);
+  rows.push(['','','','TRANSFERENCIA','EFECTIVO']);
+  [['TOTAL BRUTO MENSUAL',p.brutoTr,p.brutoEf],['PERDIDO POR PAGOS ANUALES',p.anuales,p.anuales],['PERDIDO POR TRATOS ESPECIALES',p.tratos,p.tratos],['PERDIDO POR NICHOS',p.nichos,p.nichos],['TOTAL NETO MENSUAL',p.netoTr,p.netoEf]].forEach(r=>rows.push([r[0],'','',Math.round(r[1]),Math.round(r[2])]));
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:34},{wch:24},{wch:11},{wch:14},{wch:13},{wch:14},{wch:14},{wch:24},{wch:13},{wch:40}];
+  XLSX.utils.book_append_sheet(wb,ws,mesLargo(k).toUpperCase().slice(0,31));
+  const bj=ST.bajas.filter(b=>b.mes<=k).map(b=>[b.fecha.split('-').reverse().join('/'),mesLargo(b.mes),b.cliente,b.emb,b.secNombre||secNom(b.sec),b.motivo,b.detalle,b.reactivada?'Volvió en '+mesLargo(b.reactivada):'']);
+  const wb2=XLSX.utils.aoa_to_sheet([['FECHA','MES','CLIENTE','EMBARCACION','ESTABA EN','MOTIVO','DETALLE','']].concat(bj));wb2['!cols']=[{wch:11},{wch:14},{wch:30},{wch:22},{wch:24},{wch:26},{wch:40},{wch:20}];
+  XLSX.utils.book_append_sheet(wb,wb2,'DADAS DE BAJA');
+  XLSX.writeFile(wb,`EMBARCACIONES ${mesLargo(k).toUpperCase()}.xlsx`);
+}
+
+/* ── generales ── */
+function abrir(id){$(id).classList.add('on')}
+function cerrar(id){$(id).classList.remove('on')}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('mousedown',e=>{if(e.target===o&&o.id!=='ov-ask')cerrar(o.id)}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(o=>cerrar(o.id))});
+function ask(t,b,si,lbl='Sí'){$('ask-t').textContent=t;$('ask-b').innerHTML=b;$('ask-si').textContent=lbl;$('ask-si').onclick=()=>{cerrar('ov-ask');si()};$('ask-no').onclick=()=>cerrar('ov-ask');abrir('ov-ask')}
+let TT;function toast(h,undo){const t=$('toast');t.innerHTML=h+(undo?' <button id="t-undo">Deshacer</button>':'');if(undo)$('t-undo').onclick=()=>{t.classList.remove('on');undo()};t.classList.add('on');clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('on'),undo?6000:3200)}
+function irPage(p){VIEW.page=p;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+p));render();window.scrollTo(0,0)}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>irPage(b.dataset.p));
+$('q').addEventListener('input',e=>{VIEW.q=e.target.value;renderEmb()});
+$('f-rubro').addEventListener('change',e=>{VIEW.rubro=e.target.value;renderEmb()});
+function render(){
+  const d=new Date();$('hoy').textContent='Hoy: '+d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const lb=localStorage.getItem(BK);$('bk-warn').style.display=(!lb||(Date.now()-new Date(lb+'T12:00').getTime())/864e5>7)?'':'none';
+  renderMbar();contarAvisos();
+  ({emb:renderEmb,bajas:renderBajas,res:renderRes,pre:renderPre,cfg:renderCfg})[VIEW.page]();
+}
+puerta('cargando');
+arrancar();
+</script>
+</body>
+</html>
