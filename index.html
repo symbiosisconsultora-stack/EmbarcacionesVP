@@ -289,6 +289,13 @@ body.cerrado .puerta{display:grid}
   <div class="mf"><button class="btn pri" onclick="cerrar('ov-av')">Entendido</button></div>
 </div></div>
 
+<!-- altas -->
+<div class="ov" id="ov-al"><div class="modal" style="max-width:1180px">
+  <div class="mh"><h2 id="al-tit"></h2><button class="ib" onclick="cerrar('ov-al')">✕</button></div>
+  <div id="al-body" style="overflow-x:auto"></div>
+  <div class="mf"><button class="btn pri" onclick="cerrar('ov-al')">Cerrar</button></div>
+</div></div>
+
 <!-- confirm -->
 <div class="ov" id="ov-ask"><div class="modal" style="max-width:440px">
   <div class="mh"><h2 id="ask-t"></h2></div>
@@ -601,7 +608,7 @@ function renderEmb(){
   $('kpis').innerHTML=`
    <div class="kpi big"><div class="lb">Total embarcaciones · ${mesLargo(k)}</div><div class="v">${tot}</div>
      <div class="s">${dif==null?'Primer mes del sistema':dif===0?'Igual que el mes anterior':`<span class="${dif>0?'up':'down'}">${dif>0?'▲ +':'▼ '}${dif}</span> vs. ${mesLargo(mesMas(k,-1))}`}</div></div>
-   <div class="kpi"><div class="lb">Altas del mes</div><div class="v up">${al?'+'+al:0}</div><div class="s">nuevas</div></div>
+   <div class="kpi click" onclick="abrirAltas()"><div class="lb">Altas del mes</div><div class="v up">${al?'+'+al:0}</div><div class="s">ver listado →</div></div>
    <div class="kpi click" onclick="irPage('bajas')"><div class="lb">Bajas del mes</div><div class="v ${ba?'down':''}">${ba?'−'+ba:0}</div><div class="s">ver motivos →</div></div>
    <div class="kpi"><div class="lb">Pagos anuales</div><div class="v">${anAct}</div><div class="s">con anual vigente</div></div>
    <div class="kpi click" onclick="irPage('res')"><div class="lb">💰 Neto aprox. del mes</div><div class="v" style="font-size:21px">${money(p.netoEf)}</div><div class="s">efectivo · ver detalle →</div></div>`;
@@ -753,6 +760,18 @@ function armarMes(){
   },'Armar');
 }
 
+/* ── altas ── */
+function pintarAltas(){
+  const k=VIEW.mes,m=M(),l=altasDe(k).sort((a,b)=>a.cliente.localeCompare(b.cliente,'es')||a.emb.localeCompare(b.emb,'es'));
+  const cuna=l.some(b=>b.sec==='CUNAS'),tot=l.reduce((a,b)=>a+ef(b,m),0);
+  $('al-tit').textContent=`🆕 Altas de ${mesLargo(k)} (${l.length})`;
+  $('al-body').innerHTML=l.length?`<table><thead><tr><th>N°</th><th>Cliente</th><th>Embarcación</th><th class="hide-sm">Sección</th><th class="hide-sm">Rubro</th>${cuna?'<th class="hide-sm">Tipo cuna</th><th class="hide-sm">Propietario</th>':''}<th class="num">Efectivo</th><th class="num hide-sm">Transf.</th><th class="hide-sm">Notas</th><th></th></tr></thead><tbody>${l.map((b,i)=>{
+    const e=ef(b,m),bd=badges({...b,alta:null},k),nt=bd+(b.obs?`<div class="obs">${esc(b.obs)}</div>`:'');
+    return `<tr><td class="n">${i+1}</td><td class="cli">${esc(b.cliente)}<div class="mob"><div class="obs">${esc(secNom(b.sec))}</div>${b.rubro?`<span class="rb">R${esc(b.rubro)}</span> `:''}${b.tipo?`<span class="rb">Cuna ${esc(b.tipo)}</span> `:''}${b.prop?`<div class="obs">Cuna de ${esc(b.prop)}</div>`:''}${nt}</div></td><td class="emb">${esc(b.emb)}</td><td class="hide-sm">${esc(secNom(b.sec))}</td><td class="hide-sm">${b.rubro?`<span class="rb">Rubro ${esc(b.rubro)}</span>`:'<span class="rb none">Sin rubro</span>'}</td>${cuna?`<td class="hide-sm">${esc(b.tipo||'—')}</td><td class="hide-sm">${esc(b.prop||'—')}</td>`:''}<td class="num mono">${e?money(e):'—'}</td><td class="num mono hide-sm" style="color:var(--mute)">${e?money(transf(e)):'—'}</td><td class="hide-sm">${nt||'—'}</td><td class="act" style="width:44px"><button class="ib" title="Editar" onclick="cerrar('ov-al');abrirForm(${b.id})">✏️</button></td></tr>`}).join('')}</tbody></table>
+    <div class="stot"><div class="stot-l"><b>Total altas</b><span>${l.length} embarcaci${l.length===1?'ón':'ones'}</span></div><div class="stot-l" style="text-align:right"><b class="mono">${money(tot)} efectivo</b><span class="mono">${money(transf(tot))} transferencia</span></div></div>`:`<div class="empty">No hubo altas en ${mesLargo(k)}.</div>`;
+}
+function abrirAltas(){pintarAltas();abrir('ov-al')}
+
 /* ── avisos ── */
 function avisosDe(k){
   const m=ST.meses[k];if(!m)return {vuelven:[],ultimo:[],pronto:[]};
@@ -877,7 +896,7 @@ $('f-rubro').addEventListener('change',e=>{VIEW.rubro=e.target.value;renderEmb()
 function render(){
   const d=new Date();$('hoy').textContent='Hoy: '+d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const lb=localStorage.getItem(BK);$('bk-warn').style.display=(!lb||(Date.now()-new Date(lb+'T12:00').getTime())/864e5>7)?'':'none';
-  renderMbar();contarAvisos();
+  renderMbar();contarAvisos();if($('ov-al').classList.contains('on'))pintarAltas();
   ({emb:renderEmb,bajas:renderBajas,res:renderRes,pre:renderPre,cfg:renderCfg})[VIEW.page]();
 }
 puerta('cargando');
