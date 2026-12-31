@@ -202,6 +202,7 @@ body.cerrado .puerta{display:grid}
   </div>
   <nav class="nav" id="nav">
     <button data-p="emb" class="on">🚤 Embarcaciones</button>
+    <button data-p="altas">📥 Altas</button>
     <button data-p="bajas">📤 Dadas de baja</button>
     <button data-p="res">📊 Resumen</button>
     <button data-p="pre">🏷 Precios</button>
@@ -226,6 +227,7 @@ body.cerrado .puerta{display:grid}
     <p class="note">Los cambios que hacés en un mes se aplican a ese mes y a los siguientes que ya estén armados. Los meses anteriores quedan como estaban (son el historial).</p>
   </section>
 
+  <section class="page" id="p-altas"><div id="altas"></div></section>
   <section class="page" id="p-bajas"><div id="bajas"></div></section>
   <section class="page" id="p-res"><div id="res"></div></section>
   <section class="page" id="p-pre"><div id="pre"></div></section>
@@ -289,11 +291,18 @@ body.cerrado .puerta{display:grid}
   <div class="mf"><button class="btn pri" onclick="cerrar('ov-av')">Entendido</button></div>
 </div></div>
 
+<!-- pagos anuales -->
+<div class="ov" id="ov-an"><div class="modal" style="max-width:1180px">
+  <div class="mh"><h2 id="an-tit"></h2><button class="ib" onclick="cerrar('ov-an')">✕</button></div>
+  <div id="an-body" style="overflow-x:auto"></div>
+  <div class="mf"><button class="btn pri" onclick="cerrar('ov-an')">Cerrar</button></div>
+</div></div>
+
 <!-- altas -->
 <div class="ov" id="ov-al"><div class="modal" style="max-width:1180px">
   <div class="mh"><h2 id="al-tit"></h2><button class="ib" onclick="cerrar('ov-al')">✕</button></div>
   <div id="al-body" style="overflow-x:auto"></div>
-  <div class="mf"><button class="btn pri" onclick="cerrar('ov-al')">Cerrar</button></div>
+  <div class="mf"><button class="btn" onclick="cerrar('ov-al');VIEW.todos=true;irPage('altas')">Ver por mes</button><button class="btn pri" onclick="cerrar('ov-al')">Cerrar</button></div>
 </div></div>
 
 <!-- confirm -->
@@ -538,6 +547,16 @@ const secCol=id=>COLS[Math.max(0,ST.secciones.findIndex(s=>s.id===id))%COLS.leng
 /* precios / cálculos */
 const ef=(b,m)=>b.pe!=null?b.pe:(b.rubro?(m.precios[b.rubro]||0):0);
 const transf=v=>v*100/90;
+/* lo que paga por mes: precio menos el trato especial */
+const cuota=(b,m)=>Math.max(0,ef(b,m)-(+b.trato||0));
+const cuotaTr=(b,m)=>cuota(b,m)?transf(ef(b,m))-(+b.trato||0):0;
+/* precios con los que se valoriza una baja: los del mes en que se fue */
+function mesBaja(b){
+  const con=k=>ST.meses[k]&&(b.pe!=null||!b.rubro||ST.meses[k].precios[b.rubro]!=null);
+  if(con(b.mes))return ST.meses[b.mes];
+  const ms=meses().filter(con),k=ms.filter(x=>x<b.mes).pop()||ms[0];
+  return k?ST.meses[k]:{precios:{}};
+}
 const anualActivo=(b,k)=>!!(b.anual&&b.anual>=k);
 function plata(k){
   const m=ST.meses[k];let br=0,an=0,tr=0,ni=0;
@@ -609,8 +628,8 @@ function renderEmb(){
    <div class="kpi big"><div class="lb">Total embarcaciones · ${mesLargo(k)}</div><div class="v">${tot}</div>
      <div class="s">${dif==null?'Primer mes del sistema':dif===0?'Igual que el mes anterior':`<span class="${dif>0?'up':'down'}">${dif>0?'▲ +':'▼ '}${dif}</span> vs. ${mesLargo(mesMas(k,-1))}`}</div></div>
    <div class="kpi click" onclick="abrirAltas()"><div class="lb">Altas del mes</div><div class="v up">${al?'+'+al:0}</div><div class="s">ver listado →</div></div>
-   <div class="kpi click" onclick="irPage('bajas')"><div class="lb">Bajas del mes</div><div class="v ${ba?'down':''}">${ba?'−'+ba:0}</div><div class="s">ver motivos →</div></div>
-   <div class="kpi"><div class="lb">Pagos anuales</div><div class="v">${anAct}</div><div class="s">con anual vigente</div></div>
+   <div class="kpi click" onclick="VIEW.todos=false;irPage('bajas')"><div class="lb">Bajas del mes</div><div class="v ${ba?'down':''}">${ba?'−'+ba:0}</div><div class="s">ver motivos →</div></div>
+   <div class="kpi click" onclick="abrirAnuales()"><div class="lb">Pagos anuales</div><div class="v">${anAct}</div><div class="s">ver listado →</div></div>
    <div class="kpi click" onclick="irPage('res')"><div class="lb">💰 Neto aprox. del mes</div><div class="v" style="font-size:21px">${money(p.netoEf)}</div><div class="s">efectivo · ver detalle →</div></div>`;
   const porSec={};m.boats.forEach(b=>{(porSec[b.sec]=porSec[b.sec]||[]).push(b)});
   $('schips').innerHTML=ST.secciones.map(s=>`<span class="schip" style="--c:${secCol(s.id)}" onclick="irSec('${s.id}')">${esc(s.nombre)} <b>${(porSec[s.id]||[]).length}</b></span>`).join('');
@@ -633,7 +652,7 @@ function renderEmb(){
   $('secs').innerHTML=html;
   $('btn-tog').textContent=VIEW.cerradas.size>=ST.secciones.length?'Abrir todas':'Cerrar todas';
   const bm=bajasDe(k);
-  $('bajas-mes').innerHTML=bm.length?`<div class="card"><h3>📤 Se fueron en ${mesLargo(k)} (${bm.length})</h3>${tablaBajas(bm,false)}</div>`:'';
+  $('bajas-mes').innerHTML=bm.length?`<div class="card"><h3>📤 Se fueron en ${mesLargo(k)} (${bm.length})</h3>${tablaBajas(bm,'Se deja de cobrar por mes')}</div>`:'';
 }
 function subtotalHtml(s,all,k,m){
   if(!all.length)return '';
@@ -722,10 +741,16 @@ function confirmarBaja(){
   save();cerrar('ov-baja');render();
   toast(`<b>${esc(b.emb)}</b> quedó en Dadas de baja. Total: ${M().boats.length}`);
 }
-function tablaBajas(list,full){
-  return `<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th>${full?'<th>Mes</th>':''}<th>Cliente</th><th>Embarcación</th><th class="hide-sm">Estaba en</th><th>Motivo</th><th></th></tr></thead><tbody>${
-   list.map(b=>`<tr style="${b.reactivada?'opacity:.55':''}"><td class="mono" style="white-space:nowrap;font-size:12.5px">${b.fecha.split('-').reverse().join('/')}</td>${full?`<td>${mesCorto(b.mes)}</td>`:''}<td class="cli">${esc(b.cliente)}</td><td class="emb">${esc(b.emb)}</td><td class="hide-sm">${esc(b.secNombre||secNom(b.sec))}${b.rubro?` · R${b.rubro}`:''}</td><td><b>${esc(b.motivo)}</b>${b.detalle?`<div class="obs">${esc(b.detalle)}</div>`:''}${b.reactivada?`<div class="obs">↩ Reactivada en ${mesCorto(b.reactivada)}</div>`:''}</td>
-   <td class="act">${b.reactivada?'':`<button class="btn sm" onclick="reactivar('${esc(b.uid)}')">↩ Volvió</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+function totalHtml(tit,n,e,t,extra=''){
+  return `<div class="stot"><div class="stot-l"><b>${tit}</b><span>${n} embarcaci${n===1?'ón':'ones'}${extra}</span></div><div class="stot-l" style="text-align:right"><b class="mono">${money(e)} efectivo</b><span class="mono">${money(t)} transferencia</span></div></div>`;
+}
+function tablaBajas(list,tit){
+  const val=list.filter(b=>!b.reactivada),vol=list.length-val.length;
+  return `<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Embarcación</th><th class="hide-sm">Estaba en</th><th class="hide-sm">Motivo</th><th class="num">Pagaba por mes</th><th class="num hide-sm">Transf.</th><th></th></tr></thead><tbody>${
+   list.map(b=>{const m=mesBaja(b),e=cuota(b,m),mot=`<b>${esc(b.motivo)}</b>${b.detalle?`<div class="obs">${esc(b.detalle)}</div>`:''}${b.anual&&b.anual>=b.mes?`<div class="obs">Tenía anual hasta ${mesCorto(b.anual)}</div>`:''}${b.reactivada?`<div class="obs">↩ Reactivada en ${mesCorto(b.reactivada)}</div>`:''}`;return `<tr style="${b.reactivada?'opacity:.55':''}"><td class="n mono" style="white-space:nowrap;font-size:12.5px;color:inherit">${b.fecha.split('-').reverse().join('/')}</td><td class="cli">${esc(b.cliente)}<div class="mob" style="font-weight:400"><div class="obs">${b.fecha.split('-').reverse().join('/')}${b.rubro?` · R${esc(b.rubro)}`:''}</div>${mot}</div></td><td class="emb">${esc(b.emb)}</td><td class="hide-sm">${esc(b.secNombre||secNom(b.sec))}${b.rubro?` · R${esc(b.rubro)}`:''}</td><td class="hide-sm">${mot}</td>
+   <td class="num mono">${e?money(e):'No abonaba'}${+b.trato?`<div class="obs" style="font-family:Inter,sans-serif">con trato especial</div>`:''}</td><td class="num mono hide-sm" style="color:var(--mute)">${e?money(cuotaTr(b,m)):'—'}</td>
+   <td class="act">${b.reactivada?'':`<button class="btn sm" onclick="reactivar('${esc(b.uid)}')">↩ Volvió</button>`}</td></tr>`}).join('')}</tbody></table></div>${
+   totalHtml(tit,val.length,val.reduce((a,b)=>a+cuota(b,mesBaja(b)),0),val.reduce((a,b)=>a+cuotaTr(b,mesBaja(b)),0),vol?` · ${vol} que volvi${vol===1?'ó':'eron'} no suma${vol===1?'':'n'}`:'')}`;
 }
 function reactivar(uid){
   const busca=()=>ST.bajas.find(b=>b.uid===uid&&!b.reactivada);let r=busca();if(!r)return;
@@ -739,13 +764,26 @@ function reactivar(uid){
     save();render();toast(`<b>${esc(r.emb)}</b> volvió a ${esc(secNom(b.sec))}`);
   });
 }
+const filtroMes=()=>`<div class="schips"><button class="mtab ${VIEW.todos?'':'on'}" onclick="VIEW.todos=false;render()">${mesLargo(VIEW.mes)}</button><button class="mtab ${VIEW.todos?'on':''}" onclick="VIEW.todos=true;render()">Todos los meses</button></div>`;
 function renderBajas(){
-  const list=ST.bajas.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
-  const cnt={};ST.bajas.filter(b=>!b.reactivada).forEach(b=>cnt[b.motivo]=(cnt[b.motivo]||0)+1);
-  $('bajas').innerHTML=`<div class="card"><h3>📤 Dadas de baja (${list.filter(b=>!b.reactivada).length})</h3>
-   <p class="note" style="margin-top:-6px">No suman al total. Quedan guardadas con el motivo para saber por qué se fueron.</p>
-   ${Object.keys(cnt).length?`<div class="schips">${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<span class="schip" style="--c:#b91c1c">${esc(m)} <b>${n}</b></span>`).join('')}</div>`:''}
-   ${list.length?tablaBajas(list,true):'<div class="empty">Todavía no se dio de baja ninguna embarcación.</div>'}</div>`;
+  const ks=VIEW.todos?[...new Set(ST.bajas.map(b=>b.mes))].sort().reverse():[VIEW.mes];
+  const por=ks.map(k=>[k,ST.bajas.filter(b=>b.mes===k).sort((a,b)=>b.fecha.localeCompare(a.fecha))]).filter(x=>x[1].length);
+  const val=por.flatMap(x=>x[1]).filter(b=>!b.reactivada),cnt={};val.forEach(b=>cnt[b.motivo]=(cnt[b.motivo]||0)+1);
+  $('bajas').innerHTML=`<div class="card"><h3>📤 Dadas de baja · ${VIEW.todos?'todos los meses':mesLargo(VIEW.mes)} (${val.length})</h3>
+   <p class="note" style="margin-top:-6px">No suman al total. Lo que pagaba cada una sale del precio de su rubro en el mes en que se fue.</p>${filtroMes()}
+   ${Object.keys(cnt).length?`<div class="schips" style="margin:0">${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<span class="schip" style="--c:#b91c1c;cursor:default">${esc(m)} <b>${n}</b></span>`).join('')}</div>`:''}
+   ${por.length?'':`<div class="empty">No hay bajas ${VIEW.todos?'registradas':'en '+mesLargo(VIEW.mes)}.</div>`}</div>
+   ${por.map(([k,l])=>`<div class="sec" style="--c:#b91c1c"><div class="sec-h" style="cursor:default"><h3>${mesLargo(k)}</h3><span class="cnt">${l.filter(b=>!b.reactivada).length}</span></div>${tablaBajas(l,'Se deja de cobrar por mes')}</div>`).join('')}
+   ${por.length>1?`<div class="sec" style="--c:#b91c1c">${totalHtml('Total de todos los meses',val.length,val.reduce((a,b)=>a+cuota(b,mesBaja(b)),0),val.reduce((a,b)=>a+cuotaTr(b,mesBaja(b)),0))}</div>`:''}`;
+}
+function renderAltas(){
+  const ks=VIEW.todos?meses().reverse():[VIEW.mes],por=ks.map(k=>[k,altasDe(k)]).filter(x=>x[1].length);
+  const n=por.reduce((a,x)=>a+x[1].length,0),sum=f=>por.reduce((a,[k,l])=>a+l.reduce((c,b)=>c+f(b,ST.meses[k]),0),0);
+  $('altas').innerHTML=`<div class="card"><h3>📥 Altas · ${VIEW.todos?'todos los meses':mesLargo(VIEW.mes)} (${n})</h3>
+   <p class="note" style="margin-top:-6px">Embarcaciones que entraron en cada mes, con el precio de ese mes.</p>${filtroMes()}
+   ${por.length?'':`<div class="empty">No hay altas ${VIEW.todos?'registradas':'en '+mesLargo(VIEW.mes)}.</div>`}</div>
+   ${por.map(([k,l])=>`<div class="sec" style="--c:#15803d"><div class="sec-h" style="cursor:default"><h3>${mesLargo(k)}</h3><span class="cnt">${l.length}</span></div><div class="sec-b">${tablaAltas(k)}</div></div>`).join('')}
+   ${por.length>1?`<div class="sec" style="--c:#15803d">${totalHtml('Total de todos los meses',n,sum(cuota),sum(cuotaTr))}</div>`:''}`;
 }
 
 /* ── armar mes ── */
@@ -761,16 +799,27 @@ function armarMes(){
 }
 
 /* ── altas ── */
-function pintarAltas(){
-  const k=VIEW.mes,m=M(),l=altasDe(k).sort((a,b)=>a.cliente.localeCompare(b.cliente,'es')||a.emb.localeCompare(b.emb,'es'));
-  const cuna=l.some(b=>b.sec==='CUNAS'),tot=l.reduce((a,b)=>a+ef(b,m),0);
-  $('al-tit').textContent=`🆕 Altas de ${mesLargo(k)} (${l.length})`;
-  $('al-body').innerHTML=l.length?`<table><thead><tr><th>N°</th><th>Cliente</th><th>Embarcación</th><th class="hide-sm">Sección</th><th class="hide-sm">Rubro</th>${cuna?'<th class="hide-sm">Tipo cuna</th><th class="hide-sm">Propietario</th>':''}<th class="num">Efectivo</th><th class="num hide-sm">Transf.</th><th class="hide-sm">Notas</th><th></th></tr></thead><tbody>${l.map((b,i)=>{
-    const e=ef(b,m),bd=badges({...b,alta:null},k),nt=bd+(b.obs?`<div class="obs">${esc(b.obs)}</div>`:'');
-    return `<tr><td class="n">${i+1}</td><td class="cli">${esc(b.cliente)}<div class="mob"><div class="obs">${esc(secNom(b.sec))}</div>${b.rubro?`<span class="rb">R${esc(b.rubro)}</span> `:''}${b.tipo?`<span class="rb">Cuna ${esc(b.tipo)}</span> `:''}${b.prop?`<div class="obs">Cuna de ${esc(b.prop)}</div>`:''}${nt}</div></td><td class="emb">${esc(b.emb)}</td><td class="hide-sm">${esc(secNom(b.sec))}</td><td class="hide-sm">${b.rubro?`<span class="rb">Rubro ${esc(b.rubro)}</span>`:'<span class="rb none">Sin rubro</span>'}</td>${cuna?`<td class="hide-sm">${esc(b.tipo||'—')}</td><td class="hide-sm">${esc(b.prop||'—')}</td>`:''}<td class="num mono">${e?money(e):'—'}</td><td class="num mono hide-sm" style="color:var(--mute)">${e?money(transf(e)):'—'}</td><td class="hide-sm">${nt||'—'}</td><td class="act" style="width:44px"><button class="ib" title="Editar" onclick="cerrar('ov-al');abrirForm(${b.id})">✏️</button></td></tr>`}).join('')}</tbody></table>
-    <div class="stot"><div class="stot-l"><b>Total altas</b><span>${l.length} embarcaci${l.length===1?'ón':'ones'}</span></div><div class="stot-l" style="text-align:right"><b class="mono">${money(tot)} efectivo</b><span class="mono">${money(transf(tot))} transferencia</span></div></div>`:`<div class="empty">No hubo altas en ${mesLargo(k)}.</div>`;
+function tablaAltas(k){
+  const m=ST.meses[k],l=altasDe(k).sort((a,b)=>a.cliente.localeCompare(b.cliente,'es')||a.emb.localeCompare(b.emb,'es'));
+  const cuna=l.some(b=>b.sec==='CUNAS');
+  return l.length?`<table><thead><tr><th>N°</th><th>Cliente</th><th>Embarcación</th><th class="hide-sm">Sección</th><th class="hide-sm">Rubro</th>${cuna?'<th class="hide-sm">Tipo cuna</th><th class="hide-sm">Propietario</th>':''}<th class="num">Efectivo</th><th class="num hide-sm">Transf.</th><th class="hide-sm">Notas</th><th></th></tr></thead><tbody>${l.map((b,i)=>{
+    const e=cuota(b,m),bd=badges({...b,alta:null},k),nt=bd+(b.obs?`<div class="obs">${esc(b.obs)}</div>`:'');
+    return `<tr><td class="n">${i+1}</td><td class="cli">${esc(b.cliente)}<div class="mob"><div class="obs">${esc(secNom(b.sec))}</div>${b.rubro?`<span class="rb">R${esc(b.rubro)}</span> `:''}${b.tipo?`<span class="rb">Cuna ${esc(b.tipo)}</span> `:''}${b.prop?`<div class="obs">Cuna de ${esc(b.prop)}</div>`:''}${nt}</div></td><td class="emb">${esc(b.emb)}</td><td class="hide-sm">${esc(secNom(b.sec))}</td><td class="hide-sm">${b.rubro?`<span class="rb">Rubro ${esc(b.rubro)}</span>`:'<span class="rb none">Sin rubro</span>'}</td>${cuna?`<td class="hide-sm">${esc(b.tipo||'—')}</td><td class="hide-sm">${esc(b.prop||'—')}</td>`:''}<td class="num mono">${e?money(e):'—'}</td><td class="num mono hide-sm" style="color:var(--mute)">${e?money(cuotaTr(b,m)):'—'}</td><td class="hide-sm">${nt||'—'}</td><td class="act" style="width:44px">${k===VIEW.mes?`<button class="ib" title="Editar" onclick="cerrar('ov-al');abrirForm(${b.id})">✏️</button>`:''}</td></tr>`}).join('')}</tbody></table>
+    ${totalHtml('Suman por mes',l.length,l.reduce((a,b)=>a+cuota(b,m),0),l.reduce((a,b)=>a+cuotaTr(b,m),0))}`:`<div class="empty">No hubo altas en ${mesLargo(k)}.</div>`;
 }
+function pintarAltas(){$('al-tit').textContent=`🆕 Altas de ${mesLargo(VIEW.mes)} (${altasDe(VIEW.mes).length})`;$('al-body').innerHTML=tablaAltas(VIEW.mes)}
 function abrirAltas(){pintarAltas();abrir('ov-al')}
+
+/* ── pagos anuales ── */
+function pintarAnuales(){
+  const k=VIEW.mes,m=M(),l=m.boats.filter(b=>anualActivo(b,k)).sort((a,b)=>a.anual.localeCompare(b.anual)||a.cliente.localeCompare(b.cliente,'es'));
+  $('an-tit').textContent=`✔ Pagos anuales vigentes · ${mesLargo(k)} (${l.length})`;
+  $('an-body').innerHTML=l.length?`<table><thead><tr><th>N°</th><th>Cliente</th><th>Embarcación</th><th class="hide-sm">Sección</th><th class="hide-sm">Rubro</th><th>No paga hasta</th><th class="num hide-sm">Cuota actual del rubro</th><th class="num hide-sm">Transf.</th><th class="hide-sm">Notas</th><th></th></tr></thead><tbody>${l.map((b,i)=>{
+    const r=b.rubro?m.precios[b.rubro]||0:0,nt=`${b.pe!=null?`<span class="bdg b-esp">Precio especial ${money(b.pe)}</span>`:''}${+b.trato?`<span class="bdg b-trato">Trato: no se cobra ${money(b.trato)}</span>`:''}${b.obs?`<div class="obs">${esc(b.obs)}</div>`:''}`;
+    return `<tr><td class="n">${i+1}</td><td class="cli">${esc(b.cliente)}<div class="mob"><div class="obs">${esc(secNom(b.sec))}</div>${b.rubro?`<span class="rb">R${esc(b.rubro)}</span> <span class="mono" style="font-size:12px">${money(r)}</span>`:''}<div>${nt}</div></div></td><td class="emb">${esc(b.emb)}</td><td class="hide-sm">${esc(secNom(b.sec))}</td><td class="hide-sm">${b.rubro?`<span class="rb">Rubro ${esc(b.rubro)}</span>`:'<span class="rb none">Sin rubro</span>'}</td><td><span class="bdg ${b.anual===k?'b-ult':'b-anual'}">${mesLargo(b.anual)}</span><div class="obs">vuelve a pagar en ${mesCorto(mesMas(b.anual,1))}</div></td><td class="num mono hide-sm">${r?money(r):'—'}</td><td class="num mono hide-sm" style="color:var(--mute)">${r?money(transf(r)):'—'}</td><td class="hide-sm">${nt||'—'}</td><td class="act" style="width:44px"><button class="ib" title="Editar" onclick="cerrar('ov-an');abrirForm(${b.id})">✏️</button></td></tr>`}).join('')}</tbody></table>
+    ${totalHtml('No se cobra este mes por anuales',l.length,l.reduce((a,b)=>a+ef(b,m),0),l.reduce((a,b)=>a+transf(ef(b,m)),0),l.some(b=>b.pe!=null)?' · los precios especiales suman a su valor especial':'')}`:`<div class="empty">No hay pagos anuales vigentes en ${mesLargo(k)}.</div>`;
+}
+function abrirAnuales(){pintarAnuales();abrir('ov-an')}
 
 /* ── avisos ── */
 function avisosDe(k){
@@ -896,8 +945,8 @@ $('f-rubro').addEventListener('change',e=>{VIEW.rubro=e.target.value;renderEmb()
 function render(){
   const d=new Date();$('hoy').textContent='Hoy: '+d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const lb=localStorage.getItem(BK);$('bk-warn').style.display=(!lb||(Date.now()-new Date(lb+'T12:00').getTime())/864e5>7)?'':'none';
-  renderMbar();contarAvisos();if($('ov-al').classList.contains('on'))pintarAltas();
-  ({emb:renderEmb,bajas:renderBajas,res:renderRes,pre:renderPre,cfg:renderCfg})[VIEW.page]();
+  renderMbar();contarAvisos();if($('ov-al').classList.contains('on'))pintarAltas();if($('ov-an').classList.contains('on'))pintarAnuales();
+  ({emb:renderEmb,altas:renderAltas,bajas:renderBajas,res:renderRes,pre:renderPre,cfg:renderCfg})[VIEW.page]();
 }
 puerta('cargando');
 arrancar();
